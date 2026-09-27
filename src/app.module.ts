@@ -20,11 +20,13 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationModule } from './modules/notification/notification.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { TransformInterceptor } from './common/interceptor/transform.interceptor';
+import { RedisModule } from './redis/redis.module';
 
 
 @Module({
   imports: [ 
     PrismaModule, 
+    RedisModule,
     AuthModule, 
     MetersModule, 
     ReadingsModule, 

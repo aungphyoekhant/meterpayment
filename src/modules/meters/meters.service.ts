@@ -2,19 +2,40 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-} from "@nestjs/common";
-import { PrismaService } from "src/common/prisma/prisma.service";
-import { CreateMeterDto } from "./dto/create-meter.dto";
-import { UpdateMeterDto } from "./dto/update-meter.dto";
-import { MemberLoginDto } from "./dto/member-login.dto";
-import { PaginationDto } from "src/common/dto/pagination.dto";
-import { paginate } from "src/common/utils/paginate.util";
-import { CreateMeterDataDto } from "./dto/create-meter-response.dto";
-import * as XLSX from "xlsx";
+  Inject,
+} from '@nestjs/common';
+import { PrismaService } from 'src/common/prisma/prisma.service';
+import { CreateMeterDto } from './dto/create-meter.dto';
+import { REDIS_CLIENT } from '../../redis/redis.module';
+import Redis from 'ioredis';
+import { UpdateMeterDto } from './dto/update-meter.dto';
+import { MemberLoginDto } from './dto/member-login.dto';
+import { PaginationDto } from 'src/common/dto/pagination.dto';
+import { paginate } from 'src/common/utils/paginate.util';
+import { CreateMeterDataDto } from './dto/create-meter-response.dto';
+import * as XLSX from 'xlsx';
 
 @Injectable()
 export class MetersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(REDIS_CLIENT) private readonly redis: Redis,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  private async clearMetersCache() {
+    const stream = this.redis.scanStream({
+      match: 'meters:active:*',
+      count: 100,
+    });
+
+    stream.on('data', async (keys: string[]) => {
+      if (keys.length > 0) {
+        const pipeline = this.redis.pipeline();
+        keys.forEach((key) => pipeline.del(key));
+        await pipeline.exec();
+      }
+    });
+  }
 
   async createMeter(
     dto: CreateMeterDto,
@@ -31,22 +52,44 @@ export class MetersService {
         },
       });
 
+      await this.clearMetersCache();
+
       return newMeter as CreateMeterDataDto;
     } catch (error) {
-      console.error("CREATE METER ERROR:", error);
+      console.error('CREATE METER ERROR:', error);
       throw error;
     }
   }
 
   async getMeters(dto: PaginationDto) {
-    return paginate(this.prisma.meter, dto, {
-      where: {
-        status: "ACTIVE",
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
+    const { page = 1, limit = 10, search = '' } = dto;
+    const cacheKey = `meters:active:page:${page}:limit:${limit}:search:${search}`;
+
+    // 1. Redis Cache ကို Try-Catch နဲ့ ယူမယ် (Fail Safe)
+    try {
+      const cachedData = await this.redis.get(cacheKey);
+      if (cachedData) {
+        return { source: 'redis_cache', ...JSON.parse(cachedData) };
+      }
+    } catch (error) {
+      // Redis ဒေါင်းနေရင် Log ပဲ ရိုက်ထားပြီး DB ဆီ ဆက်သွားမယ်
+      console.error('Redis Error:', error);
+    }
+
+    // 2. Fallback to Database
+    const result = await paginate(this.prisma.meter, dto, {
+      where: { status: 'ACTIVE' },
+      orderBy: { createdAt: 'desc' },
     });
+
+    // 3. Cache ထဲ ပြန်ထည့်တဲ့အခါမှာလည်း Try-Catch ထည့်ထားမယ်
+    try {
+      await this.redis.set(cacheKey, JSON.stringify(result), 'EX', 300);
+    } catch (error) {
+      console.error('Redis Set Error:', error);
+    }
+
+    return { source: 'database', ...result };
   }
 
   async getMeter(id: number) {
@@ -61,18 +104,15 @@ export class MetersService {
     return meter;
   }
 
-  async updateMeter(id: number, dto: UpdateMeterDto) {
-    const updateMeter = await this.prisma.meter.update({
-      where: { id: id },
-      data: {
-        meterNumber: dto.meterNumber,
-        memberName: dto.memberName,
-        phone: dto.phone,
-        address: dto.address,
-      },
+  async updateMeter(id: number, updateMeterDto: UpdateMeterDto) {
+    const updatedMeter = await this.prisma.meter.update({
+      where: { id },
+      data: updateMeterDto,
     });
 
-    return updateMeter;
+    await this.clearMetersCache();
+
+    return updatedMeter;
   }
 
   async deleteMeter(id: number) {
@@ -83,6 +123,8 @@ export class MetersService {
     if (!deleteMeter) {
       throw new NotFoundException(`Meter with ID not found`);
     }
+
+    await this.clearMetersCache();
 
     return deleteMeter;
   }
@@ -104,19 +146,19 @@ export class MetersService {
 
   async importMetersFromExcel(fileBuffer: Buffer, loggedInUserId?: number) {
     if (!fileBuffer) {
-      throw new BadRequestException("Excel file upload needed");
+      throw new BadRequestException('Excel file upload needed');
     }
 
     try {
-      const workbook = XLSX.read(fileBuffer, { type: "buffer" });
+      const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
       const sheetName = workbook.SheetNames[0];
       const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
 
       if (!rawRows || rawRows.length === 0) {
-        throw new BadRequestException("Excel File data not found");
+        throw new BadRequestException('Excel File data not found');
       }
 
-      const metersToInsert: any[] = []; 
+      const metersToInsert: any[] = [];
 
       for (const row of rawRows as any[]) {
         const parsedUserId = Number(row.userId);
@@ -129,11 +171,11 @@ export class MetersService {
         if (!user) {
           user = await this.prisma.user.create({
             data: {
-              name: String(row.memberName || "New User").trim(),
+              name: String(row.memberName || 'New User').trim(),
               email: row.phone
                 ? `${row.phone}@meter.com`
                 : `user_${Date.now()}@meter.com`,
-              password: "defaultPassword123",
+              password: 'defaultPassword123',
             },
           });
         }
@@ -141,14 +183,14 @@ export class MetersService {
         targetUserId = user.id;
 
         metersToInsert.push({
-          meterNumber: String(row.meterNumber || "").trim(),
-          memberName: String(row.memberName || "").trim(),
+          meterNumber: String(row.meterNumber || '').trim(),
+          memberName: String(row.memberName || '').trim(),
           phone: row.phone ? String(row.phone).trim() : null,
           address: row.address ? String(row.address).trim() : null,
           status: row.status
             ? (String(row.status).toUpperCase() as any)
-            : "ACTIVE",
-          role: row.role ? (String(row.role).toUpperCase() as any) : "MEMBER",
+            : 'ACTIVE',
+          role: row.role ? (String(row.role).toUpperCase() as any) : 'MEMBER',
           userId: targetUserId,
         });
       }
@@ -159,14 +201,14 @@ export class MetersService {
       });
 
       return {
-        message: "Excel import successfull",
+        message: 'Excel import successfull',
         insertedCount: result.count,
       };
     } catch (error) {
-      console.error("❌ EXCEL IMPORT ERROR:", error);
+      console.error('❌ EXCEL IMPORT ERROR:', error);
       if (error instanceof BadRequestException) throw error;
       throw new BadRequestException(
-        `Import Not successs: ${error?.message || "Unknown error"}`,
+        `Import Not successs: ${error?.message || 'Unknown error'}`,
       );
     }
   }
@@ -178,25 +220,25 @@ export class MetersService {
           select: { id: true, name: true, email: true },
         },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
     });
 
     const exportData = meters.map((meter) => ({
       ID: meter.id,
-      "Meter Number": meter.meterNumber,
-      "Member Name": meter.memberName,
-      Phone: meter.phone || "",
-      Address: meter.address || "",
+      'Meter Number': meter.meterNumber,
+      'Member Name': meter.memberName,
+      Phone: meter.phone || '',
+      Address: meter.address || '',
       Status: meter.status,
       Role: meter.role,
-      "User ID": meter.userId,
-      "User Name": meter.user?.name || "",
-      "Created At": meter.createdAt.toISOString().split("T")[0],
+      'User ID': meter.userId,
+      'User Name': meter.user?.name || '',
+      'Created At': meter.createdAt.toISOString().split('T')[0],
     }));
 
-    const worksheet = XLSX.utils.json_to_sheet(exportData); 
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
 
-    worksheet["!cols"] = [
+    worksheet['!cols'] = [
       { wch: 8 },
       { wch: 15 },
       { wch: 20 },
@@ -210,8 +252,8 @@ export class MetersService {
     ];
 
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Meters");
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Meters');
 
-    return XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+    return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
   }
 }
