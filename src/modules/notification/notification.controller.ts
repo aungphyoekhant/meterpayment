@@ -1,23 +1,32 @@
-import { Controller, Get, Param, ParseIntPipe, Patch } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Sse,
+} from '@nestjs/common';
 import { NotificationService } from './notification.service';
+import { Public } from '../auth/decorators/public.decorator';
+import { CreateNotificationDto } from './dto/notification-create.dto';
+import { map, Observable, interval, switchMap } from 'rxjs';
 
-@Controller('notification')
+@Public()
+@Controller('notifications')
 export class NotificationController {
-    constructor(
-        private readonly notificationService: NotificationService,
-    ) {}
+  constructor(private readonly notificationService: NotificationService) {}
 
-    @Get('meter/:id')
-    async getNotificationsByMeter(
-        @Param('id', ParseIntPipe) id: number,
-    ) {
-        return this.notificationService.getNotificationsByMeter(id);
-    }
+  @Sse('events')
+  getNotifications(): Observable<any> {
+    // Example using interval to periodically emit or poll data streams
+    return interval(5000).pipe(
+      switchMap(() => this.notificationService.getNotification()),
+      map((notification) => ({ data: notification })),
+    );
+  }
 
-    @Patch(':id/read')
-    async markAsRead(
-        @Param('id', ParseIntPipe) id: number,
-    ) {
-        return this.notificationService.markAsRead(id);
-    }
+  @Post('send')
+  sendNotification(
+    @Body() notification: CreateNotificationDto
+  ) {
+    return this.notificationService.createNotification(notification);
+  }
 }

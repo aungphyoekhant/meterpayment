@@ -1,15 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { NotificationGateway } from './notification.gateway';
+import { Observable, Subject } from 'rxjs';
 import { PrismaService } from 'src/common/prisma/prisma.service';
+import { CreateNotificationDto } from './dto/notification-create.dto';
 
 @Injectable()
 export class NotificationService {
-  constructor(
-    private prisma: PrismaService,
-    private notificationGateway: NotificationGateway,
-  ) {}
+  private static readonly notificationSubject = new Subject<any>();
 
-  async createNotification(data: { meterId: number; title: string; message: string }) {
+  constructor(private readonly prisma: PrismaService) {}
+
+  getNotification(): Observable<any> {
+    return NotificationService.notificationSubject.asObservable();
+  }
+
+  async createNotification(data: CreateNotificationDto) {
     const notification = await this.prisma.notification.create({
       data: {
         meterId: data.meterId,
@@ -18,21 +22,23 @@ export class NotificationService {
       },
     });
 
-    this.notificationGateway.sendNotificationToMeter(data.meterId, notification);
+    NotificationService.notificationSubject.next(notification);
     return notification;
   }
 
-  async getNotificationsByMeter(meterId: number) {
-    return this.prisma.notification.findMany({
-      where: { meterId },
-      orderBy: { createdAt: 'desc' },
-    });
-  }
-
-  async markAsRead(id: number) {
-    return this.prisma.notification.update({
+  // --- Added Update Method ---
+  async updateNotification(id: number, data: Partial<CreateNotificationDto>) {
+    const updatedNotification = await this.prisma.notification.update({
       where: { id },
-      data: { isRead: true },
+      data: {
+        ...(data.meterId && { meterId: data.meterId }),
+        ...(data.title && { title: data.title }),
+        ...(data.message && { message: data.message }),
+      },
     });
+
+    // Optionally broadcast the update via SSE
+    NotificationService.notificationSubject.next(updatedNotification);
+    return updatedNotification;
   }
 }

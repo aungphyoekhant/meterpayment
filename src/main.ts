@@ -32,10 +32,8 @@ async function bootstrap() {
 
   // Cors
   app.enableCors({
-    origin: [
-      process.env.FRONTEND_URL,
-    ],
-    methods : ['GET,HEAD,PUT,PATCH,POST,DELETE'],
+    origin: true, // (သို့မဟုတ်) Local host များကို အတိအကျ ထည့်ပေးနိုင်သည် e.g. ['http://127.0.0.1:5500', 'http://localhost:3000']
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
     credentials: true,
   });
 
