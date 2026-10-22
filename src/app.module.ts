@@ -16,22 +16,20 @@ import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
 import { Redis } from 'ioredis';
-import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationModule } from './modules/notification/notification.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
-import { TransformInterceptor } from './common/interceptor/transform.interceptor';
 import { RedisModule } from './redis/redis.module';
 
-
 @Module({
-  imports: [ 
-    PrismaModule, 
+  imports: [
+    PrismaModule,
     RedisModule,
-    AuthModule, 
-    MetersModule, 
-    ReadingsModule, 
-    BillsModule, 
+    AuthModule,
+    MetersModule,
+    ReadingsModule,
+    BillsModule,
     PaymentsModule,
     NotificationModule,
     ConfigModule.forRoot({
@@ -40,44 +38,40 @@ import { RedisModule } from './redis/redis.module';
     }),
     S3Module,
     PaymentAccountModule,
-    ThrottlerModule.forRoot({
-      throttlers: [
-        {
-          name : 'default',
-          ttl : 10000,
-          limit : 10,
+    // ThrottlerModule.forRoot({
+    //   throttlers: [
+    //     {
+    //       name: 'default',
+    //       ttl: 10000,
+    //       limit: 20,
+    //     },
+    //   ],
 
-        }
-      ],
-
-      storage: new ThrottlerStorageRedisService(
-        new Redis({
-          host: process.env.REDIS_HOST || 'localhost',
-          port: Number(process.env.REDIS_PORT) || 6379, 
-          db: Number(process.env.REDIS_DB) || 0,
-        }),
-      ),
-
-    }),
+    //   storage: new ThrottlerStorageRedisService(
+    //     new Redis({
+    //       host: process.env.REDIS_HOST || 'localhost',
+    //       port: Number(process.env.REDIS_PORT) || 6379,
+    //       db: Number(process.env.REDIS_DB) || 0,
+    //     }),
+    //   ),
+    // }),
     ScheduleModule.forRoot(),
   ],
   controllers: [AppController],
-  providers: [AppService,
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
+  providers: [
+    AppService,
+    // {
+    //   provide: APP_GUARD,
+    //   useClass: ThrottlerGuard,
+    // },
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
-    
   ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(RequestIdMiddleware,LoggerMiddleware )
-      .forRoutes('*');
+    consumer.apply(RequestIdMiddleware, LoggerMiddleware).forRoutes('*');
   }
 }

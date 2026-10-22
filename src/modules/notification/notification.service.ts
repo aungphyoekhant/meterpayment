@@ -13,6 +13,15 @@ export class NotificationService {
     return NotificationService.notificationSubject.asObservable();
   }
 
+  /** The notifications of one meter, newest first. All of them when no meter is given. */
+  async listNotifications(meterId?: number) {
+    return this.prisma.notification.findMany({
+      where: meterId ? { meterId } : undefined,
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+  }
+
   async createNotification(data: CreateNotificationDto) {
     const notification = await this.prisma.notification.create({
       data: {
