@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { BillListResponse, BillResponse } from '@/types'
+import type { BillCreateResponse, BillListResponse, BillResponse } from '@/types'
 
 export interface CreateBillInput {
   meterId: number
@@ -14,5 +14,5 @@ export const billsService = {
 
   get: (id: number) => api.get<BillResponse>(`/bills/${id}`),
 
-  create: (input: CreateBillInput) => api.post<BillResponse>('/bills', input),
+  create: (input: CreateBillInput) => api.post<BillCreateResponse>('/bills', input),
 }

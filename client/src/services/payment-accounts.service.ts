@@ -17,7 +17,7 @@ export const paymentAccountsService = {
     file: File | null
   }) => {
     if (!input.file) {
-      return api.post('/payment-account', {
+      return api.post<ApiEnvelope<PaymentAccount>>('/payment-account', {
         paymentMethod: input.paymentMethod,
         accountName: input.accountName,
         accountNumber: input.accountNumber,
@@ -30,7 +30,7 @@ export const paymentAccountsService = {
     form.append('accountNumber', input.accountNumber)
     form.append('qrImage', input.file)
 
-    return api.post('/payment-account', form, {
+    return api.post<ApiEnvelope<PaymentAccount>>('/payment-account', form, {
       headers: { 'Content-Type': undefined },
     })
   },
@@ -38,5 +38,5 @@ export const paymentAccountsService = {
   get: (id: number) => api.get<ApiEnvelope<PaymentAccount>>(`/payment-account/${id}`),
 
   update: (id: number, input: Partial<CreatePaymentAccountInput>) =>
-    api.patch(`/payment-account/${id}`, input),
+    api.patch<ApiEnvelope<PaymentAccount>>(`/payment-account/${id}`, input),
 }

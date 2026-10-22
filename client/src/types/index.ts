@@ -22,8 +22,17 @@ export interface SessionUser {
   role: Role
 }
 
+/** `RegisterDataDto` — the full user record the register call returns. */
+export interface RegisterData extends SessionUser {
+  name: string
+  phone: string | null
+  status: 'ACTIVE' | 'INACTIVE'
+  createdAt: string
+  updatedAt: string
+}
+
 export type LoginResponse = ApiEnvelope<ApiEnvelope<LoginData>>
-export type RegisterResponse = ApiEnvelope<ApiEnvelope<SessionUser>>
+export type RegisterResponse = ApiEnvelope<ApiEnvelope<RegisterData>>
 
 // ---------------------------------------------------------------- meter
 
@@ -33,10 +42,12 @@ export interface Meter {
   meterNumber: string
   memberName: string
   phone: string | null
-  address: string | null
+  /** Optional key: the DTO declares `address?: string | null`. */
+  address?: string | null
   status: MeterStatus
   role: Role
-  userId: number | null
+  /** Optional key: the DTO declares `userId?: number | null`. */
+  userId?: number | null
   createdAt: string
   updatedAt: string
 }
@@ -89,6 +100,29 @@ export interface BillListItem extends Bill {
 export type BillListResponse = ApiEnvelope<Paginated<BillListItem>>
 export type BillResponse = ApiEnvelope<Bill>
 
+/**
+ * `CreateBillDataDto` — the shape `POST /bills` returns. It differs from the
+ * read shape: the service converts the decimals to numbers and adds
+ * `totalAmount`, and the payload is wrapped in an extra `data`.
+ */
+export interface CreatedBill {
+  id: number
+  meterId: number
+  readingId: number
+  previousReading: number
+  currentReading: number
+  usage: number
+  unitPrice: number
+  amount: number
+  totalAmount: number
+  dueDate: string
+  status: BillStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export type BillCreateResponse = ApiEnvelope<ApiEnvelope<CreatedBill>>
+
 // ---------------------------------------------------------------- payment
 
 export interface Payment {
@@ -106,6 +140,9 @@ export interface Payment {
 
 export type PaymentListResponse = ApiEnvelope<Paginated<Payment>>
 export type PaymentResponse = ApiEnvelope<Payment>
+
+/** The two total endpoints answer with a bare number in the envelope. */
+export type TotalResponse = ApiEnvelope<number>
 
 // ---------------------------------------------------------------- payment account
 

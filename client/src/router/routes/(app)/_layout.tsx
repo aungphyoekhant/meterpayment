@@ -15,6 +15,7 @@ import { useState } from 'react'
 import { getToken, getUser, clearSession } from '@/features/auth/session'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { NotificationBell } from '@/components/notification-bell'
+import { ServiceBanner } from '@/components/service-banner'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
@@ -69,6 +70,7 @@ function UserCard() {
   return (
     <div className="space-y-3">
       <Separator />
+      <ServiceBanner />
       {user ? (
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">

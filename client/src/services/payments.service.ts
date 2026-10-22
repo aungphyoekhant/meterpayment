@@ -3,6 +3,7 @@ import type {
   PaymentListResponse,
   PaymentResponse,
   PaginationParams,
+  TotalResponse,
 } from '@/types'
 
 export const paymentsService = {
@@ -11,10 +12,10 @@ export const paymentsService = {
 
   get: (id: number) => api.get<PaymentResponse>(`/payments/${id}`),
 
-  total: () => api.get<{ data: number }>('/payments/total'),
+  total: () => api.get<TotalResponse>('/payments/total'),
 
   totalForMeter: (meterId: number) =>
-    api.get<{ data: number }>(`/payments/meter/${meterId}/total`),
+    api.get<TotalResponse>(`/payments/meter/${meterId}/total`),
 
   approve: (id: number) =>
     api.patch<PaymentResponse>(`/payments/${id}/approve`),
