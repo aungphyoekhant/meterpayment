@@ -3,7 +3,11 @@ import axios, {
   type AxiosInstance,
   type AxiosRequestConfig,
 } from 'axios'
-import { clearSession, getToken } from '@/features/auth/session'
+import {
+  clearSession,
+  getToken,
+  SESSION_EXPIRED_EVENT,
+} from '@/features/auth/session'
 
 /**
  * The response interceptor below unwraps the backend envelope, so `request<T>`
@@ -41,9 +45,10 @@ api.interceptors.response.use(
   (error: AxiosError) => {
     if (error.response?.status === 401) {
       clearSession()
-      // Only redirect when we are already inside the app.
+      // The app listens for this and navigates in place, so the page the
+      // operator was on is not thrown away.
       if (!window.location.pathname.startsWith('/login')) {
-        window.location.assign('/login')
+        window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT))
       }
     }
     return Promise.reject(error)

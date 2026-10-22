@@ -2,12 +2,15 @@ import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router'
 import { LogOut, UserRound } from 'lucide-react'
 
 import { getMemberMeter, clearMemberMeter } from '@/features/member/session'
+import { useSessionExpiryRedirect } from '@/features/auth/use-session-expiry'
 import { NotificationBell } from '@/components/notification-bell'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
 function MemberShell() {
   const member = getMemberMeter()
+
+  useSessionExpiryRedirect()
 
   return (
     <div className="min-h-svh bg-muted/30">

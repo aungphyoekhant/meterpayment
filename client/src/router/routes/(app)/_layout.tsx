@@ -14,6 +14,7 @@ import {
 import { useState } from 'react'
 
 import { getToken, getUser, clearSession } from '@/features/auth/session'
+import { useSessionExpiryRedirect } from '@/features/auth/use-session-expiry'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { NotificationBell } from '@/components/notification-bell'
 import { ServiceBanner } from '@/components/service-banner'
@@ -31,12 +32,12 @@ import { cn } from '@/lib/utils'
 
 const NAV = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/meters', label: 'Meters', icon: Gauge },
+  { to: '/meters', label: 'Meters', icon: Gauge, ownerOnly: true },
   { to: '/readings', label: 'Readings', icon: FileSpreadsheet },
-  { to: '/bills', label: 'Bills', icon: Receipt },
+  { to: '/bills', label: 'Bills', icon: Receipt, ownerOnly: true },
   { to: '/payments', label: 'Payments', icon: CreditCard },
   { to: '/payment-accounts', label: 'Payment accounts', icon: Wallet },
-  { to: '/notifications', label: 'Notifications', icon: Receipt },
+  { to: '/notifications', label: 'Notifications', icon: Receipt, ownerOnly: true },
   { to: '/member/login', label: 'Member portal', icon: UserRound },
 ] as const
 
@@ -46,22 +47,27 @@ function signOut() {
 }
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const user = getUser()
+  const isOwner = user?.role === 'OWNER'
+
   return (
     <nav className="flex flex-col gap-1">
-      {NAV.map((item) => (
-        <Link
-          key={item.to}
-          to={item.to}
-          onClick={onNavigate}
-          className={cn(
-            'flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
-            '[&.active]:bg-accent [&.active]:font-medium [&.active]:text-accent-foreground',
-          )}
-        >
-          <item.icon className="h-4 w-4 shrink-0" />
-          {item.label}
-        </Link>
-      ))}
+      {NAV.filter((item) => !('ownerOnly' in item && item.ownerOnly) || isOwner).map(
+        (item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            onClick={onNavigate}
+            className={cn(
+              'flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+              '[&.active]:bg-accent [&.active]:font-medium [&.active]:text-accent-foreground',
+            )}
+          >
+            <item.icon className="h-4 w-4 shrink-0" />
+            {item.label}
+          </Link>
+        ),
+      )}
     </nav>
   )
 }
@@ -98,6 +104,8 @@ function UserCard() {
 
 function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false)
+
+  useSessionExpiryRedirect()
 
   return (
     <div className="flex min-h-svh flex-col md:flex-row">

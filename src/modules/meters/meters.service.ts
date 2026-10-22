@@ -15,6 +15,8 @@ import { paginate } from 'src/common/utils/paginate.util';
 import { CreateMeterDataDto } from './dto/create-meter-response.dto';
 import { MeterImportResponseDto } from './dto/meter-import-response.dto';
 import * as XLSX from 'xlsx';
+import * as bcrypt from 'bcrypt';
+import { v4 as uuidv4 } from 'uuid';
 
 @Injectable()
 export class MetersService {
@@ -24,18 +26,22 @@ export class MetersService {
   ) {}
 
   private async clearMetersCache() {
-    const stream = this.redis.scanStream({
-      match: 'meters:active:*',
-      count: 100,
-    });
-
-    stream.on('data', async (keys: string[]) => {
+    // The scan is awaited: the list must not be served from the cache right
+    // after a meter changed.
+    let cursor = '0';
+    do {
+      const [next, keys] = await this.redis.scan(
+        cursor,
+        'MATCH',
+        'meters:active:*',
+        'COUNT',
+        100,
+      );
+      cursor = next;
       if (keys.length > 0) {
-        const pipeline = this.redis.pipeline();
-        keys.forEach((key) => pipeline.del(key));
-        await pipeline.exec();
+        await this.redis.del(...keys);
       }
-    });
+    } while (cursor !== '0');
   }
 
   async createMeter(
@@ -173,13 +179,16 @@ export class MetersService {
           : null;
 
         if (!user) {
+          // The meter is identified by its number and phone, not by a login.
+          // A random password keeps the row usable for the foreign key
+          // without handing anyone a known credential.
           user = await this.prisma.user.create({
             data: {
               name: String(row.memberName || 'New User').trim(),
               email: row.phone
                 ? `${row.phone}@meter.com`
                 : `user_${Date.now()}@meter.com`,
-              password: 'defaultPassword123',
+              password: await bcrypt.hash(uuidv4(), 10),
             },
           });
         }

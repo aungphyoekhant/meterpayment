@@ -1,5 +1,6 @@
 import {
   Injectable,
+  BadRequestException,
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
@@ -39,10 +40,22 @@ export class PaymentsService {
 
     const bill = await this.prisma.bill.findUnique({
       where: { id: dto.billId },
+      include: { payments: true },
     });
 
     if (!bill) {
       throw new NotFoundException('Bill not found');
+    }
+
+    // One live payment per bill: the amount is always the full bill amount,
+    // so a second payment would charge the member twice. A rejected payment
+    // does not count, the member can pay again.
+    const livePayments = bill.payments.filter(
+      (payment) => payment.status !== PaymentStatus.REJECTED,
+    );
+
+    if (livePayments.length > 0) {
+      throw new BadRequestException('This bill already has a payment');
     }
 
     const [payment] = await this.prisma.$transaction([
@@ -129,6 +142,10 @@ export class PaymentsService {
 
     if (!payment) {
       throw new NotFoundException(`Payment with ID  not found`);
+    }
+
+    if (payment.status === PaymentStatus.APPROVED) {
+      throw new BadRequestException('This payment was already approved');
     }
 
     const isFullPayment = Number(payment.amount) >= Number(payment.bill.amount);
