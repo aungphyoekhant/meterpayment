@@ -15,7 +15,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { v4 as uuidv4 } from 'uuid';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { SeaweedFsConfig } from '../../config/s3.config';
+import type { SeaweedFsConfig } from '../../config/s3.config';
 
 @Injectable()
 export class S3Service implements OnModuleInit {
@@ -48,7 +48,7 @@ export class S3Service implements OnModuleInit {
         return;
       }
       this.logger.error(
-        `Could not reach bucket "${this.bucketName}": ${this.describe(error)}`,
+        `Could not reach bucket "${this.bucketName}": ${this.formatError(error)}`,
       );
     }
   }
@@ -59,7 +59,7 @@ export class S3Service implements OnModuleInit {
       this.logger.log(`Created bucket "${this.bucketName}"`);
     } catch (error) {
       this.logger.error(
-        `Could not create bucket "${this.bucketName}": ${this.describe(error)}`,
+        `Could not create bucket "${this.bucketName}": ${this.formatError(error)}`,
       );
     }
   }
@@ -82,7 +82,7 @@ export class S3Service implements OnModuleInit {
       );
       return key;
     } catch (error) {
-      this.logger.error(`Upload failed: ${this.describe(error)}`);
+      this.logger.error(`Upload failed: ${this.formatError(error)}`);
       throw new InternalServerErrorException('Failed to upload file to S3');
     }
   }
@@ -98,7 +98,7 @@ export class S3Service implements OnModuleInit {
         expiresIn,
       });
     } catch (error) {
-      this.logger.error(`Presign failed: ${this.describe(error)}`);
+      this.logger.error(`Presign failed: ${this.formatError(error)}`);
       throw new InternalServerErrorException(
         'Failed to generate presigned URL',
       );
@@ -116,7 +116,7 @@ export class S3Service implements OnModuleInit {
         }),
       );
     } catch (error) {
-      this.logger.error(`Delete failed: ${this.describe(error)}`);
+      this.logger.error(`Delete failed: ${this.formatError(error)}`);
       throw new InternalServerErrorException('Failed to delete file from S3');
     }
   }
@@ -127,7 +127,7 @@ export class S3Service implements OnModuleInit {
     return status === 404;
   }
 
-  private describe(error: unknown): string {
+  private formatError(error: unknown): string {
     const err = error as { name?: string; message?: string };
     return `${err?.name ?? 'Error'}: ${err?.message ?? String(error)}`;
   }

@@ -4,7 +4,7 @@ import { IsInt, IsNotEmpty, IsString } from 'class-validator';
 export class CreateNotificationDto {
   @ApiProperty({
     description: 'ID of the meter the notification is addressed to',
-    type: 'number',
+    type: 'integer',
     example: 10,
   })
   @IsInt()

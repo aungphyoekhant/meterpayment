@@ -4,24 +4,45 @@ import { BillStatus } from 'generated/prisma/enums';
 export class CreateBillDataDto {
   @ApiProperty({
     description: 'Bill ID',
-    type: 'number',
+    type: 'integer',
     example: 1,
   })
   id!: number;
 
   @ApiProperty({
     description: 'ID of the meter the bill is issued for',
-    type: 'number',
+    type: 'integer',
     example: 10,
   })
   meterId!: number;
 
   @ApiProperty({
     description: 'ID of the reading this bill is calculated from',
-    type: 'number',
+    type: 'integer',
     example: 45,
   })
   readingId!: number;
+
+  @ApiProperty({
+    description: 'Meter reading before this billing period',
+    type: 'number',
+    example: 100.5,
+  })
+  previousReading!: number;
+
+  @ApiProperty({
+    description: 'Meter reading at the end of this billing period',
+    type: 'number',
+    example: 150.25,
+  })
+  currentReading!: number;
+
+  @ApiProperty({
+    description: 'Consumption billed by this bill',
+    type: 'number',
+    example: 49.75,
+  })
+  usage!: number;
 
   @ApiProperty({
     description: 'Price charged per unit of consumption',
@@ -31,14 +52,14 @@ export class CreateBillDataDto {
   unitPrice!: number;
 
   @ApiProperty({
-    description: 'Total amount payable for this bill',
+    description: 'Amount payable for this bill',
     type: 'number',
     example: 150.75,
   })
   amount!: number;
 
   @ApiProperty({
-    description: 'Total amount payable for this bill',
+    description: 'Total amount payable for this bill (mirrors amount)',
     type: 'number',
     example: 150.75,
   })

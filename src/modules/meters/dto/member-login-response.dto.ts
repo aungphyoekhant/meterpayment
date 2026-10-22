@@ -1,17 +1,9 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiExtraModels } from '@nestjs/swagger';
+import { CreateMeterDataDto } from './create-meter-response.dto';
 
-export class MemberLoginResponseDto {
-  @ApiProperty({
-    description: 'Unique meter number printed on the device',
-    type: 'string',
-    example: '2024',
-  })
-  meterNumber!: string;
-
-  @ApiProperty({
-    description: 'Contact phone number registered for the meter',
-    type: 'string',
-    example: '09765336447',
-  })
-  phone!: string;
-}
+/**
+ * The member login endpoint returns the matched meter record, so the
+ * response carries the full meter shape.
+ */
+@ApiExtraModels(CreateMeterDataDto)
+export class MemberLoginResponseDto extends CreateMeterDataDto {}

@@ -6,7 +6,7 @@ import { PaymentMethod } from 'generated/prisma/enums';
 export class CreatePaymentDto {
   @ApiProperty({
     description: 'ID of the bill this payment settles',
-    type: 'number',
+    type: 'integer',
     example: 12,
   })
   @Type(() => Number)

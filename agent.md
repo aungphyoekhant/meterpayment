@@ -56,6 +56,7 @@ All config via `process.env`, read through `ConfigService` (`@nestjs/config`, `i
 | `PORT` | HTTP port (default `3000`) | no |
 | `DATABASE_URL` | PostgreSQL connection string | yes |
 | `REDIS_HOST` / `REDIS_PORT` | Redis endpoint | yes |
+| `REDIS_DB` | Redis logical database index (default `0`) | no |
 | `JWT_ACCESS_SECRET` | Access token signing secret | yes |
 | `JWT_REFRESH_SECRET` | Refresh token signing secret | yes |
 | `JWT_REFRESH_EXPIRATION` | Refresh TTL (default `7d`) | no |

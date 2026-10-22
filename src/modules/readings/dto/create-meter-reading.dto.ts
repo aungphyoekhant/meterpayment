@@ -5,7 +5,7 @@ import { IsDate, IsInt, IsNotEmpty, IsNumber } from 'class-validator';
 export class CreateMeterReadingDto {
   @ApiProperty({
     description: 'ID of the meter the reading was taken from',
-    type: 'number',
+    type: 'integer',
     example: 10,
   })
   @IsInt()

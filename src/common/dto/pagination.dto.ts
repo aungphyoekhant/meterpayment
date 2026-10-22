@@ -9,7 +9,8 @@ export enum SortOrder {
 
 export class PaginationDto {
   @ApiPropertyOptional({
-    description: 'Page number',
+    description: 'Page number to return',
+    type: 'integer',
     example: 1,
     default: 1,
     minimum: 1,
@@ -21,7 +22,8 @@ export class PaginationDto {
   page: number = 1;
 
   @ApiPropertyOptional({
-    description: 'Number of items per page',
+    description: 'Number of items to return per page',
+    type: 'integer',
     example: 10,
     default: 10,
     minimum: 1,
@@ -35,16 +37,20 @@ export class PaginationDto {
   limit: number = 10;
 
   @ApiPropertyOptional({
-    description: 'Search keyword',
+    description: 'Keyword to search for',
+    type: 'string',
     example: 'shopping',
   })
   @IsOptional()
   @IsString()
-  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   search?: string;
 
   @ApiPropertyOptional({
-    description: 'Field to search',
+    description: 'Field to search in',
+    type: 'string',
     example: 'title',
   })
   @IsOptional()
@@ -53,6 +59,7 @@ export class PaginationDto {
 
   @ApiPropertyOptional({
     description: 'Field to sort by',
+    type: 'string',
     example: 'createdAt',
   })
   @IsOptional()
@@ -61,6 +68,7 @@ export class PaginationDto {
 
   @ApiPropertyOptional({
     description: 'Sort direction',
+    type: 'string',
     enum: SortOrder,
     example: SortOrder.DESC,
     default: SortOrder.ASC,

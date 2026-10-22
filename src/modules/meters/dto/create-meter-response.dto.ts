@@ -4,7 +4,7 @@ import { MeterStatus, Role } from 'generated/prisma/enums';
 export class CreateMeterDataDto {
   @ApiProperty({
     description: 'Meter ID',
-    type: 'number',
+    type: 'integer',
     example: 4,
   })
   id!: number;
@@ -26,9 +26,11 @@ export class CreateMeterDataDto {
   @ApiProperty({
     description: 'Contact phone number of the meter holder',
     type: 'string',
+    required: false,
+    nullable: true,
     example: '09765336447',
   })
-  phone!: string;
+  phone!: string | null;
 
   @ApiProperty({
     description: 'Installation address of the meter',
@@ -57,7 +59,7 @@ export class CreateMeterDataDto {
 
   @ApiProperty({
     description: 'ID of the owner this meter belongs to',
-    type: 'number',
+    type: 'integer',
     required: false,
     nullable: true,
     example: 1,

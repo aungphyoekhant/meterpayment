@@ -60,11 +60,13 @@ export class MeterExcelRowDto {
   @IsOptional()
   role?: Role;
 
-  @ApiProperty({
-    description: 'ID of the owner this meter belongs to',
-    type: 'number',
+  @ApiPropertyOptional({
+    description:
+      'ID of the owner this meter belongs to. A user is created when absent.',
+    type: 'integer',
     example: 1,
   })
   @IsInt()
-  userId!: number;
+  @IsOptional()
+  userId?: number;
 }

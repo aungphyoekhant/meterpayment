@@ -108,7 +108,7 @@ Controllers **return the payload only**. Never hand-build `{ success, data }`.
 | `422 Unprocessable Entity` | Semantically invalid | Reserved for domain-rule violations if 400 is reserved for shape errors |
 | `429 Too Many Requests` | Rate limited | Throttler guard triggered |
 | `500 Internal Server Error` | Unhandled exception | Anything uncaught — the filter masks internals |
-| `503 Service Unavailable` | Dependency down | DB/Redis/S3 unavailable |
+| `503 Service Unavailable` | Dependency down | DB or Redis unreachable |
 
 **Rules**
 
@@ -117,6 +117,7 @@ Controllers **return the payload only**. Never hand-build `{ success, data }`.
 - A failed role check is `403`, never `401`.
 - Business-rule violations are `400` (or `422` if we adopt the split).
 - Never leak stack traces, SQL, or internal messages in an error body.
+- Object storage failures currently surface as `500` (see `S3Service`); they are a configuration or dependency fault, not a client error.
 
 ---
 

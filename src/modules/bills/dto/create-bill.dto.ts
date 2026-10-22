@@ -5,7 +5,7 @@ import { IsDate, IsInt, IsNotEmpty, IsNumber } from 'class-validator';
 export class CreateBillDto {
   @ApiProperty({
     description: 'ID of the meter the bill is issued for',
-    type: 'number',
+    type: 'integer',
     example: 10,
   })
   @IsInt()
@@ -13,7 +13,7 @@ export class CreateBillDto {
 
   @ApiProperty({
     description: 'ID of the reading this bill is calculated from',
-    type: 'number',
+    type: 'integer',
     example: 45,
   })
   @IsInt()
