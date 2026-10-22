@@ -1,0 +1,32 @@
+model Bill {
+  id Int @id @default(autoincrement())
+
+  meterId Int
+  meter   Meter @relation(fields: [meterId], references: [id], onDelete: Restrict)
+
+  readingId Int          @unique
+  reading   MeterReading @relation(fields: [readingId], references: [id], onDelete: Restrict)
+
+  previousReading Decimal @db.Decimal(12, 3)
+  currentReading  Decimal @db.Decimal(12, 3)
+  usage           Decimal @db.Decimal(12, 3)
+
+  unitPrice Decimal @db.Decimal(12, 2)
+  amount    Decimal @db.Decimal(12, 2)
+
+  status  BillStatus @default(UNPAID)
+  dueDate DateTime
+
+  payments Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum BillStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  OVERDUE
+  CANCELLED
+}

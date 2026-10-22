@@ -38,7 +38,18 @@ export class AuthService {
                 email : dto.email,
                 phone : dto.phone,
                 password : hashedPassword,
-            }
+            },
+            // Never expose the password hash or the refresh token.
+            select : {
+                id : true,
+                name : true,
+                email : true,
+                phone : true,
+                role : true,
+                status : true,
+                createdAt : true,
+                updatedAt : true,
+            },
         })
 
         return {

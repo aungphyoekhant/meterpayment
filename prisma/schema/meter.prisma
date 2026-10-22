@@ -1,0 +1,23 @@
+model Meter {
+  id          Int         @id @default(autoincrement())
+  meterNumber String      @unique
+  memberName  String
+  phone       String?
+  address     String?
+  status      MeterStatus @default(ACTIVE)
+  role        Role        @default(MEMBER)
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  readings MeterReading[]
+  notifications Notification[]
+  bills    Bill[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum MeterStatus {
+  ACTIVE
+  INACTIVE
+}

@@ -1,10 +1,17 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty } from '@nestjs/swagger';
 
 export class MemberLoginResponseDto {
-    @ApiProperty({ example : 2004})
-    meterNumber!: number;
+  @ApiProperty({
+    description: 'Unique meter number printed on the device',
+    type: 'string',
+    example: '2024',
+  })
+  meterNumber!: string;
 
-    @ApiProperty({ example : '09765336447'})
-    phone!: string;
-
+  @ApiProperty({
+    description: 'Contact phone number registered for the meter',
+    type: 'string',
+    example: '09765336447',
+  })
+  phone!: string;
 }

@@ -1,0 +1,11 @@
+model Notification {
+  id        Int      @id @default(autoincrement())
+  meterId   Int      
+  meter     Meter    @relation(fields: [meterId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([meterId])
+}

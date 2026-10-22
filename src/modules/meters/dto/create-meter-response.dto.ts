@@ -1,31 +1,71 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { MeterStatus, Role } from 'generated/prisma/enums';
 
 export class CreateMeterDataDto {
-  @ApiProperty({ example: 4 })
+  @ApiProperty({
+    description: 'Meter ID',
+    type: 'number',
+    example: 4,
+  })
   id!: number;
 
-  @ApiProperty({ example: '2014' })
+  @ApiProperty({
+    description: 'Unique meter number printed on the device',
+    type: 'string',
+    example: '2014',
+  })
   meterNumber!: string;
 
-  @ApiProperty({ example: 'Joe' })
+  @ApiProperty({
+    description: 'Full name of the person using the meter',
+    type: 'string',
+    example: 'Joe',
+  })
   memberName!: string;
 
-  @ApiProperty({ example: '09765336447' })
+  @ApiProperty({
+    description: 'Contact phone number of the meter holder',
+    type: 'string',
+    example: '09765336447',
+  })
   phone!: string;
 
-  @ApiProperty({ example: 'Mandalay', required: false, nullable: true })
+  @ApiProperty({
+    description: 'Installation address of the meter',
+    type: 'string',
+    required: false,
+    nullable: true,
+    example: 'Mandalay',
+  })
   address?: string | null;
 
-  @ApiProperty({ example: 'ACTIVE' })
-  status!: string;
+  @ApiProperty({
+    description: 'Operational status of the meter',
+    type: 'string',
+    enum: MeterStatus,
+    example: MeterStatus.ACTIVE,
+  })
+  status!: MeterStatus;
 
-  @ApiProperty({ example: 'MEMBER' })
-  role!: string;
+  @ApiProperty({
+    description: 'Role of the meter holder',
+    type: 'string',
+    enum: Role,
+    example: Role.MEMBER,
+  })
+  role!: Role;
 
-  @ApiProperty({ example: 1, required: false, nullable: true })
+  @ApiProperty({
+    description: 'ID of the owner this meter belongs to',
+    type: 'number',
+    required: false,
+    nullable: true,
+    example: 1,
+  })
   userId?: number | null;
 
   @ApiProperty({
+    description: 'ISO-8601 timestamp of when the meter was created',
     type: 'string',
     format: 'date-time',
     example: '2026-09-08T06:33:32.152Z',
@@ -33,6 +73,7 @@ export class CreateMeterDataDto {
   createdAt!: Date;
 
   @ApiProperty({
+    description: 'ISO-8601 timestamp of the last update',
     type: 'string',
     format: 'date-time',
     example: '2026-09-08T06:33:32.152Z',

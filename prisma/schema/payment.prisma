@@ -1,0 +1,44 @@
+model Payment {
+  id               Int            @id @default(autoincrement())
+  billId           Int
+  bill             Bill           @relation(fields: [billId], references: [id], onDelete: Restrict)
+
+  amount           Decimal        @db.Decimal(12, 2)
+  paymentMethod    PaymentMethod  
+  
+  receiptNumber    String         @unique
+  transactionImage String?
+  status           PaymentStatus  @default(PENDING)
+  paidAt           DateTime?      
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt 
+
+  @@index([billId])
+  @@index([paidAt])
+}
+
+model PaymentAccount {
+  id            Int           @id @default(autoincrement())
+  paymentMethod PaymentMethod @unique
+  accountName   String
+  accountNumber String
+  qrImageKey    String        
+  isActive      Boolean       @default(true)
+  
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+enum PaymentMethod {
+  CASH
+  KPAY
+  WAVE
+  CBPAY
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}

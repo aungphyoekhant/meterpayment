@@ -1,0 +1,15 @@
+model MeterReading {
+  id Int @id @default(autoincrement())
+
+  meterId Int
+  meter   Meter @relation(fields: [meterId], references: [id], onDelete: Cascade)
+
+  reading     Decimal  @db.Decimal(12, 3)
+  readingDate DateTime
+
+  bill Bill?
+
+  createdAt DateTime @default(now())
+
+  @@unique([meterId, readingDate])
+}
