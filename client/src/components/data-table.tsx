@@ -51,6 +51,10 @@ type SortDirection = 'asc' | 'desc'
  * honoured when `searchField` is also sent and the column is a string, which
  * most of these tables are not, so filtering here is the only version that
  * actually works.
+ *
+ * shortcut: filtering covers the loaded page only (the backend caps a page
+ * at 100 rows). Move filtering to the server once it accepts a field
+ * whitelist and the dataset outgrows one page.
  */
 export function DataTable<T>({
   columns,
