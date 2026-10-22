@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Observable, Subject } from 'rxjs';
 import { PrismaService } from 'src/common/prisma/prisma.service';
 import { CreateNotificationDto } from './dto/notification-create.dto';
@@ -31,6 +31,28 @@ export class NotificationService {
       where: { meterNumber, phone },
       select: { id: true, meterNumber: true, memberName: true },
     });
+  }
+
+  /** Deletes one notification. */
+  async deleteNotification(id: number) {
+    const { count } = await this.prisma.notification.deleteMany({
+      where: { id },
+    });
+
+    if (!count) {
+      throw new NotFoundException(`Notification with ID ${id} not found`);
+    }
+
+    return { id, deleted: true };
+  }
+
+  /** Deletes every notification of one meter and reports how many went. */
+  async deleteNotifications(meterId: number) {
+    const { count } = await this.prisma.notification.deleteMany({
+      where: { meterId },
+    });
+
+    return { deletedCount: count };
   }
 
   async createNotification(data: CreateNotificationDto) {

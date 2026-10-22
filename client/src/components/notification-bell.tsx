@@ -1,4 +1,6 @@
-import { Bell, Radio } from 'lucide-react'
+import { useState } from 'react'
+import { Bell, Radio, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { useNotifications } from '@/features/notifications/use-notifications'
 import { getToken } from '@/features/auth/session'
@@ -10,6 +12,7 @@ import {
 } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 
 /**
  * The notification inbox.
@@ -28,13 +31,15 @@ export function NotificationBell({
   phone?: string
 }) {
   const isMember = Boolean(meterNumber && phone)
+  const [confirmClear, setConfirmClear] = useState(false)
 
-  const { items, unread } = useNotifications({
-    token: isMember ? undefined : (getToken() ?? undefined),
-    meterId,
-    meterNumber,
-    phone,
-  })
+  const { items, unread, remove, clear, isRemoving, isClearing } =
+    useNotifications({
+      token: isMember ? undefined : (getToken() ?? undefined),
+      meterId,
+      meterNumber,
+      phone,
+    })
 
   return (
     <Popover>
@@ -51,11 +56,26 @@ export function NotificationBell({
       <PopoverContent align="end" className="w-80 p-0">
         <div className="flex items-center justify-between border-b px-4 py-2">
           <p className="text-sm font-medium">Notifications</p>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Radio className="h-3 w-3 text-primary" />
-            Live
-          </span>
+          <div className="flex items-center gap-1">
+            <span className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Radio className="h-3 w-3 text-primary" />
+              Live
+            </span>
+            {/* Clearing needs a meter, so the office inbox cannot do it. */}
+            {meterId ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-6 px-2 text-xs"
+                disabled={isClearing || items.length === 0}
+                onClick={() => setConfirmClear(true)}
+              >
+                Clear all
+              </Button>
+            ) : null}
+          </div>
         </div>
+
         <ScrollArea className="max-h-72">
           {items.length === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-muted-foreground">
@@ -64,7 +84,7 @@ export function NotificationBell({
           ) : (
             <ul className="divide-y">
               {items.map((item) => (
-                <li key={item.id} className="px-4 py-3">
+                <li key={item.id} className="group relative px-4 py-3">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-medium">{item.title}</p>
                     {!item.isRead ? (
@@ -75,12 +95,41 @@ export function NotificationBell({
                   <p className="mt-1 text-[10px] text-muted-foreground">
                     {new Date(item.createdAt).toLocaleString()}
                   </p>
+
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label="Delete notification"
+                    disabled={isRemoving}
+                    className="absolute right-2 top-2 h-6 w-6 opacity-0 transition-opacity focus-visible:opacity-100 group-hover:opacity-100"
+                    onClick={() => {
+                      remove(item.id)
+                      toast.success('Notification deleted')
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
         </ScrollArea>
       </PopoverContent>
+
+      {meterId ? (
+        <ConfirmDialog
+          open={confirmClear}
+          onOpenChange={setConfirmClear}
+          onConfirm={() => {
+            clear(meterId)
+            setConfirmClear(false)
+          }}
+          pending={isClearing}
+          title="Clear notifications"
+          description="Delete every notification for this meter? This cannot be undone."
+          confirmLabel="Clear all"
+        />
+      ) : null}
     </Popover>
   )
 }

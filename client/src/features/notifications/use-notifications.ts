@@ -4,6 +4,7 @@ import { io } from 'socket.io-client'
 
 import { notificationsService } from '@/services/notifications.service'
 import { getToken } from '@/features/auth/session'
+import { useApiMutation } from '@/hooks/use-api-mutation'
 import type { Notification } from '@/types'
 
 export interface NotificationCredentials {
@@ -69,10 +70,31 @@ export function useNotifications(credentials: NotificationCredentials = {}) {
     ),
   ]
 
+  const remove = useApiMutation({
+    mutationFn: (id: number) => notificationsService.remove(id),
+    successMessage: 'Notification deleted',
+    invalidate: [['notifications']],
+    // Drop it from the live list too, the socket does not replay deletions.
+    onSuccess: (_result, id) =>
+      setLive((current) => current.filter((item) => item.id !== id)),
+  })
+
+  const clear = useApiMutation({
+    mutationFn: (id: number) => notificationsService.clear(id),
+    successMessage: 'Notifications cleared',
+    invalidate: [['notifications']],
+    onSuccess: (_result, meterId) =>
+      setLive((current) => current.filter((item) => item.meterId !== meterId)),
+  })
+
   return {
     items,
     unread: items.filter((item) => !item.isRead).length,
     isLoading: history.isLoading,
     isError: history.isError,
+    remove: remove.mutate,
+    clear: clear.mutate,
+    isRemoving: remove.isPending,
+    isClearing: clear.isPending,
   }
 }

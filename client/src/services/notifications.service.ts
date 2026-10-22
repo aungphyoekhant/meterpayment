@@ -1,5 +1,9 @@
 import { api } from './api'
-import type { ApiEnvelope, Notification, NotificationResponse } from '@/types'
+import type {
+  ApiEnvelope,
+  Notification,
+  NotificationResponse,
+} from '@/types'
 
 export interface SendNotificationInput {
   meterId: number
@@ -15,5 +19,17 @@ export const notificationsService = {
   list: (meterId?: number) =>
     api.get<ApiEnvelope<Notification[]>>('/notifications', {
       params: meterId ? { meterId } : undefined,
+    }),
+
+  /** Deletes one notification. */
+  remove: (id: number) =>
+    api.delete<ApiEnvelope<{ id: number; deleted: boolean }>>(
+      `/notifications/${id}`,
+    ),
+
+  /** Deletes every notification of one meter. */
+  clear: (meterId: number) =>
+    api.delete<ApiEnvelope<{ deletedCount: number }>>('/notifications', {
+      params: { meterId },
     }),
 }

@@ -3,7 +3,11 @@ import {
   Post,
   Body,
   Get,
+  Delete,
+  Param,
+  ParseIntPipe,
   Query,
+  BadRequestException,
   UseGuards,
   HttpStatus,
 } from '@nestjs/common';
@@ -47,6 +51,26 @@ export class NotificationController {
     return this.notificationService.listNotifications(
       meterId ? Number(meterId) : undefined,
     );
+  }
+
+  @Delete(':id')
+  @UseGuards(RolesGuard)
+  @Roles(Role.OWNER)
+  @ApiOkResponse({ description: 'The notification was deleted' })
+  deleteNotification(@Param('id', ParseIntPipe) id: number) {
+    return this.notificationService.deleteNotification(id);
+  }
+
+  @Delete()
+  @UseGuards(RolesGuard)
+  @Roles(Role.OWNER)
+  @ApiOkResponse({ description: 'The notifications of one meter were deleted' })
+  deleteNotifications(@Query('meterId') meterId?: string) {
+    if (!meterId) {
+      throw new BadRequestException('meterId is required');
+    }
+
+    return this.notificationService.deleteNotifications(Number(meterId));
   }
 
   @Post('send')
