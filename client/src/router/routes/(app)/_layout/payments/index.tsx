@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { PaymentList } from '@/features/payment/payment-list'
+import { PaymentsList } from '@/features/payments/payments-list'
 
 function Payments() {
   return (
@@ -8,7 +8,7 @@ function Payments() {
         <h1 className="text-2xl font-semibold">Payments</h1>
         <p className="text-muted-foreground">Recorded payments</p>
       </div>
-      <PaymentList />
+      <PaymentsList />
     </div>
   )
 }

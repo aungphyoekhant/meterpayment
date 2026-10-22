@@ -1,4 +1,4 @@
-import type { ApiEnvelope, Paginated, PaginationParams } from './api'
+import type { ApiEnvelope, Paginated } from './api'
 
 // Mirrors generated/prisma/enums.ts — keep in sync with the Prisma schema.
 export type Role = 'OWNER' | 'MEMBER'
@@ -137,4 +137,4 @@ export type NotificationResponse = ApiEnvelope<ApiEnvelope<Notification>>
 
 // ---------------------------------------------------------------- shared
 
-export type { PaginationParams }
+export type { ApiEnvelope, Paginated, PaginationParams } from './api'
