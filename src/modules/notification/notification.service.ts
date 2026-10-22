@@ -22,6 +22,17 @@ export class NotificationService {
     });
   }
 
+  /**
+   * The meter a member identifies themselves as, used when a socket
+   * connects. Returns null when the number and phone do not match.
+   */
+  async resolveMeter(meterNumber: string, phone: string) {
+    return this.prisma.meter.findFirst({
+      where: { meterNumber, phone },
+      select: { id: true, meterNumber: true, memberName: true },
+    });
+  }
+
   async createNotification(data: CreateNotificationDto) {
     const notification = await this.prisma.notification.create({
       data: {

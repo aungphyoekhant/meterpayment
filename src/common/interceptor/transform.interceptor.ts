@@ -2,7 +2,6 @@ import { Injectable, NestInterceptor, ExecutionContext, CallHandler } from '@nes
 import { Reflector } from '@nestjs/core';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { SSE_METADATA } from '@nestjs/common/constants';
 import { ApiResponse } from './response.interface';
 import { RESPONSE_MESSAGE } from '../decorators/response-message.decorator';
 
@@ -15,24 +14,12 @@ export class TransformInterceptor<T> implements NestInterceptor<T, ApiResponse<T
     const request = ctx.getRequest();
     const response = ctx.getResponse();
     const statusCode = response.statusCode;
-    const fullUrl = request.url; 
+    const fullUrl = request.url;
 
     const handlerMessage = this.reflector.getAllAndOverride<string>(
       RESPONSE_MESSAGE,
       [context.getHandler(), context.getClass()],
     );
-
-    // An SSE stream has its own frame format: the value the handler emits is
-    // the event payload. Wrapping it in the envelope would nest every event
-    // one level deeper than the API contract documents.
-    const isSse = this.reflector.getAllAndOverride<boolean>(SSE_METADATA, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-
-    if (isSse) {
-      return next.handle();
-    }
 
     return next.handle().pipe(
       map((result) => {

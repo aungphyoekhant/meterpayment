@@ -50,6 +50,8 @@ import type { StringValue } from 'ms';
   exports: [
     AuthService,
     JwtStrategy,
+    // Re-export the module: JwtService comes from it.
+    JwtModule,
   ],
 })
 export class AuthModule {}

@@ -1,47 +1,63 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { io } from 'socket.io-client'
 
 import { notificationsService } from '@/services/notifications.service'
 import { getToken } from '@/features/auth/session'
 import type { Notification } from '@/types'
 
+export interface NotificationCredentials {
+  /** The operator's access token. */
+  token?: string
+  /** The meter the history is filtered by. */
+  meterId?: number
+  /** The meter holder's number and phone, used to authenticate the socket. */
+  meterNumber?: string
+  phone?: string
+}
+
 /**
- * Notifications of one meter, or of every meter when `meterId` is omitted.
+ * Notifications of one meter, or of every meter when no meter is given.
  *
  * Two sources are merged: the history from `GET /notifications` and the live
- * events from the `GET /notifications/events` stream. The stream is public
- * (EventSource cannot send an Authorization header) and is scoped to a meter
- * with the `meterId` query parameter.
+ * events from the notification websocket. The socket joins a room on connect:
+ * the meter's room for a meter holder, the office room for an owner.
  */
-export function useNotifications(meterId?: number) {
+export function useNotifications(credentials: NotificationCredentials = {}) {
+  const { token, meterId, meterNumber, phone } = credentials
   const [live, setLive] = useState<Notification[]>([])
 
+  const canConnect = Boolean(token || (meterNumber && phone))
+
   useEffect(() => {
+    if (!canConnect) return
+
     const base = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000'
-    const url = new URL(`${base}/notifications/events`)
-    if (meterId) url.searchParams.set('meterId', String(meterId))
+    const socket = io(base, {
+      auth: { token, meterNumber, phone },
+      transports: ['websocket', 'polling'],
+    })
 
-    const source = new EventSource(url.toString())
+    socket.on('notification', (notification: Notification) => {
+      setLive((current) => [
+        notification,
+        ...current.filter((item) => item.id !== notification.id),
+      ].slice(0, 50))
+    })
 
-    source.onmessage = (event) => {
-      try {
-        const notification = JSON.parse(event.data) as Notification
-        setLive((current) => [
-          notification,
-          ...current.filter((item) => item.id !== notification.id),
-        ].slice(0, 50))
-      } catch {
-        // Ignore frames that are not notifications.
-      }
+    socket.on('auth_error', (payload: { message?: string }) => {
+      console.warn('Notification socket rejected:', payload?.message)
+    })
+
+    return () => {
+      socket.close()
     }
-
-    return () => source.close()
-  }, [meterId])
+  }, [token, meterNumber, phone, canConnect])
 
   const history = useQuery({
     queryKey: ['notifications', meterId ?? 'all'],
     queryFn: () => notificationsService.list(meterId),
-    // The list endpoint needs a session; the live stream works without one.
+    // The list endpoint needs a session; the socket works without one.
     enabled: !!getToken(),
     staleTime: 30_000,
   })

@@ -1,6 +1,7 @@
 import { Bell, Radio } from 'lucide-react'
 
 import { useNotifications } from '@/features/notifications/use-notifications'
+import { getToken } from '@/features/auth/session'
 import { Button } from '@/components/ui/button'
 import {
   Popover,
@@ -11,11 +12,29 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 
 /**
- * The notification inbox. Pass `meterId` to show one meter's notifications,
- * omit it to show all of them.
+ * The notification inbox.
+ *
+ * With a meter number and phone it is a meter holder's inbox and the socket
+ * joins that meter's room. Without them it is the office inbox and the
+ * socket joins the room that receives every notification.
  */
-export function NotificationBell({ meterId }: { meterId?: number }) {
-  const { items, unread } = useNotifications(meterId)
+export function NotificationBell({
+  meterId,
+  meterNumber,
+  phone,
+}: {
+  meterId?: number
+  meterNumber?: string
+  phone?: string
+}) {
+  const isMember = Boolean(meterNumber && phone)
+
+  const { items, unread } = useNotifications({
+    token: isMember ? undefined : (getToken() ?? undefined),
+    meterId,
+    meterNumber,
+    phone,
+  })
 
   return (
     <Popover>

@@ -35,7 +35,11 @@ function MemberShell() {
               <Link to="/member/bills">My bills</Link>
             </Button>
             {/* Only this member's notifications reach the inbox. */}
-            <NotificationBell meterId={member?.id} />
+            <NotificationBell
+              meterId={member?.id}
+              meterNumber={member?.meterNumber}
+              phone={member?.phone ?? undefined}
+            />
             <Button
               size="sm"
               variant="ghost"

@@ -2,7 +2,6 @@ import {
   Controller,
   Post,
   Body,
-  Sse,
   Get,
   Query,
   UseGuards,
@@ -10,7 +9,6 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { NotificationService } from './notification.service';
-import { Public } from '../auth/decorators/public.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Role } from 'generated/prisma/enums';
@@ -21,44 +19,10 @@ import {
   NotificationDataDto,
   NotificationResponseDto,
 } from './dto/notification-response.dto';
-import { filter, map, merge, Observable, interval } from 'rxjs';
 
 @Controller('notifications')
 export class NotificationController {
   constructor(private readonly notificationService: NotificationService) {}
-
-  // EventSource cannot send an Authorization header, so the stream stays public.
-  // Pass meterId to only receive the notifications of one meter.
-  @Public()
-  @Sse('events')
-  @ApiOkResponse({
-    description: 'Server sent event stream of notifications',
-    content: {
-      'text/event-stream': {
-        schema: {
-          type: 'string',
-          example: 'data: {"id":3,"title":"Bill issued"}',
-        },
-      },
-    },
-  })
-  getNotifications(@Query('meterId') meterId?: string): Observable<unknown> {
-    const notifications = this.notificationService.getNotification();
-
-    // The stream is a broadcast, so filter it down to one meter when asked.
-    const scoped = meterId
-      ? notifications.pipe(
-          filter((notification) => notification.meterId === Number(meterId)),
-        )
-      : notifications;
-
-    return merge(
-      scoped.pipe(map((notification) => ({ data: notification }))),
-      // Heartbeat: stops proxies from dropping an idle stream. A comment frame
-      // is ignored by EventSource, so it never reaches the client as data.
-      interval(15000).pipe(map(() => ({ comment: 'ping' }))),
-    );
-  }
 
   @Get()
   @UseGuards(RolesGuard)
@@ -70,7 +34,10 @@ export class NotificationController {
         schema: {
           type: 'object',
           properties: {
-            data: { type: 'array', items: { $ref: '#/components/schemas/NotificationDataDto' } },
+            data: {
+              type: 'array',
+              items: { $ref: '#/components/schemas/NotificationDataDto' },
+            },
           },
         },
       },
@@ -92,7 +59,9 @@ export class NotificationController {
   )
   sendNotification(@Body() notification: CreateNotificationDto) {
     // Wrapped so the notification's own `message` column survives: the
-    // response interceptor strips a top-level `message` key.
+    // response interceptor strips a top-level `message` key. The gateway
+    // picks the notification up from the service and emits it to the
+    // meter's room.
     return this.notificationService
       .createNotification(notification)
       .then((created) => ({ data: created }));
