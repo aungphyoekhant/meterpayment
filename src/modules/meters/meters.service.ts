@@ -204,6 +204,10 @@ export class MetersService {
         skipDuplicates: true,
       });
 
+      // The list endpoint is cached in Redis; without this the imported
+      // meters stay invisible until the cache expires.
+      await this.clearMetersCache();
+
       return {
         insertedCount: result.count,
       };
