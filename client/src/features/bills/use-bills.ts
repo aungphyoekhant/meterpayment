@@ -1,26 +1,23 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { billsService } from '@/services/bills.service'
-import { getMemberMeter } from './session'
 
 /**
- * The bills of the member in the current session.
+ * The bills of one meter, or of every meter when no meter is given.
  *
  * The backend list endpoint is owner-only and cannot be filtered by meter
  * (`search` needs a `searchField` on a string column, and Bill has none), so
- * the member's bills are picked out of the list here.
+ * the meter is filtered out of the list here.
  */
-export function useMemberBills() {
-  const meter = getMemberMeter()
-
+export function useBills(meterId?: number) {
   const query = useQuery({
-    queryKey: ['bills', 'all'],
+    queryKey: ['bills', 'all', { meterId: meterId ?? 'all' }],
     queryFn: () => billsService.list({ limit: 100 }),
     staleTime: 30_000,
   })
 
   const bills = (query.data?.data.data ?? []).filter(
-    (bill) => bill.meterId === meter?.id,
+    (bill) => meterId === undefined || bill.meterId === meterId,
   )
 
   return { ...query, bills }

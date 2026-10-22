@@ -4,7 +4,7 @@ import { Droplets, Wallet } from 'lucide-react'
 
 import { metersService } from '@/services/meters.service'
 import { getMemberMeter } from './session'
-import { useMemberBills } from './use-member-bills'
+import { useBills } from '@/features/bills/use-bills'
 import { PaymentAccounts } from './payment-accounts'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -57,7 +57,7 @@ export function MemberDashboard() {
     staleTime: 60_000,
   })
 
-  const { bills, isLoading: billsLoading } = useMemberBills()
+  const { bills, isLoading: billsLoading } = useBills(getMemberMeter()?.id)
 
   // Fall back to the record the login returned if the refresh fails.
   const details = meter.data?.data ?? session

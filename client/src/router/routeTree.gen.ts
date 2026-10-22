@@ -27,6 +27,8 @@ import { Route as MemberLayoutBillsRouteImport } from './routes/member/_layout/b
 import { Route as appLayoutMetersIndexRouteImport } from './routes/(app)/_layout/meters/index'
 import { Route as appLayoutMetersIdRouteImport } from './routes/(app)/_layout/meters/$id'
 import { Route as appLayoutPaymentsIndexRouteImport } from './routes/(app)/_layout/payments/index'
+import { Route as appLayoutMetersIdIndexRouteImport } from './routes/(app)/_layout/meters/$id/index'
+import { Route as appLayoutMetersIdBillsRouteImport } from './routes/(app)/_layout/meters/$id/bills'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -117,6 +119,16 @@ const appLayoutPaymentsIndexRoute = appLayoutPaymentsIndexRouteImport.update({
   path: '/payments/',
   getParentRoute: () => appLayoutRoute,
 } as any)
+const appLayoutMetersIdIndexRoute = appLayoutMetersIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appLayoutMetersIdRoute,
+} as any)
+const appLayoutMetersIdBillsRoute = appLayoutMetersIdBillsRouteImport.update({
+  id: '/bills',
+  path: '/bills',
+  getParentRoute: () => appLayoutMetersIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -132,9 +144,11 @@ export interface FileRoutesByFullPath {
   '/register': typeof authLayoutRegisterRoute
   '/member/bills': typeof MemberLayoutBillsRoute
   '/member/': typeof MemberLayoutIndexRoute
-  '/meters/$id': typeof appLayoutMetersIdRoute
+  '/meters/$id': typeof appLayoutMetersIdRouteWithChildren
   '/meters/': typeof appLayoutMetersIndexRoute
   '/payments/': typeof appLayoutPaymentsIndexRoute
+  '/meters/$id/bills': typeof appLayoutMetersIdBillsRoute
+  '/meters/$id/': typeof appLayoutMetersIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -149,9 +163,10 @@ export interface FileRoutesByTo {
   '/register': typeof authLayoutRegisterRoute
   '/member/bills': typeof MemberLayoutBillsRoute
   '/member': typeof MemberLayoutIndexRoute
-  '/meters/$id': typeof appLayoutMetersIdRoute
   '/meters': typeof appLayoutMetersIndexRoute
   '/payments': typeof appLayoutPaymentsIndexRoute
+  '/meters/$id/bills': typeof appLayoutMetersIdBillsRoute
+  '/meters/$id': typeof appLayoutMetersIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -170,9 +185,11 @@ export interface FileRoutesById {
   '/(auth)/_layout/register': typeof authLayoutRegisterRoute
   '/member/_layout/bills': typeof MemberLayoutBillsRoute
   '/member/_layout/': typeof MemberLayoutIndexRoute
-  '/(app)/_layout/meters/$id': typeof appLayoutMetersIdRoute
+  '/(app)/_layout/meters/$id': typeof appLayoutMetersIdRouteWithChildren
   '/(app)/_layout/meters/': typeof appLayoutMetersIndexRoute
   '/(app)/_layout/payments/': typeof appLayoutPaymentsIndexRoute
+  '/(app)/_layout/meters/$id/bills': typeof appLayoutMetersIdBillsRoute
+  '/(app)/_layout/meters/$id/': typeof appLayoutMetersIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -193,6 +210,8 @@ export interface FileRouteTypes {
     | '/meters/$id'
     | '/meters/'
     | '/payments/'
+    | '/meters/$id/bills'
+    | '/meters/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -207,9 +226,10 @@ export interface FileRouteTypes {
     | '/register'
     | '/member/bills'
     | '/member'
-    | '/meters/$id'
     | '/meters'
     | '/payments'
+    | '/meters/$id/bills'
+    | '/meters/$id'
   id:
     | '__root__'
     | '/'
@@ -230,6 +250,8 @@ export interface FileRouteTypes {
     | '/(app)/_layout/meters/$id'
     | '/(app)/_layout/meters/'
     | '/(app)/_layout/payments/'
+    | '/(app)/_layout/meters/$id/bills'
+    | '/(app)/_layout/meters/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -368,8 +390,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appLayoutPaymentsIndexRouteImport
       parentRoute: typeof appLayoutRoute
     }
+    '/(app)/_layout/meters/$id/': {
+      id: '/(app)/_layout/meters/$id/'
+      path: '/'
+      fullPath: '/meters/$id/'
+      preLoaderRoute: typeof appLayoutMetersIdIndexRouteImport
+      parentRoute: typeof appLayoutMetersIdRoute
+    }
+    '/(app)/_layout/meters/$id/bills': {
+      id: '/(app)/_layout/meters/$id/bills'
+      path: '/bills'
+      fullPath: '/meters/$id/bills'
+      preLoaderRoute: typeof appLayoutMetersIdBillsRouteImport
+      parentRoute: typeof appLayoutMetersIdRoute
+    }
   }
 }
+
+interface appLayoutMetersIdRouteChildren {
+  appLayoutMetersIdBillsRoute: typeof appLayoutMetersIdBillsRoute
+  appLayoutMetersIdIndexRoute: typeof appLayoutMetersIdIndexRoute
+}
+
+const appLayoutMetersIdRouteChildren: appLayoutMetersIdRouteChildren = {
+  appLayoutMetersIdBillsRoute: appLayoutMetersIdBillsRoute,
+  appLayoutMetersIdIndexRoute: appLayoutMetersIdIndexRoute,
+}
+
+const appLayoutMetersIdRouteWithChildren =
+  appLayoutMetersIdRoute._addFileChildren(appLayoutMetersIdRouteChildren)
 
 interface appLayoutRouteChildren {
   appLayoutBillsRoute: typeof appLayoutBillsRoute
@@ -378,7 +427,7 @@ interface appLayoutRouteChildren {
   appLayoutPaymentAccountsRoute: typeof appLayoutPaymentAccountsRoute
   appLayoutProfileRoute: typeof appLayoutProfileRoute
   appLayoutReadingsRoute: typeof appLayoutReadingsRoute
-  appLayoutMetersIdRoute: typeof appLayoutMetersIdRoute
+  appLayoutMetersIdRoute: typeof appLayoutMetersIdRouteWithChildren
   appLayoutMetersIndexRoute: typeof appLayoutMetersIndexRoute
   appLayoutPaymentsIndexRoute: typeof appLayoutPaymentsIndexRoute
 }
@@ -390,7 +439,7 @@ const appLayoutRouteChildren: appLayoutRouteChildren = {
   appLayoutPaymentAccountsRoute: appLayoutPaymentAccountsRoute,
   appLayoutProfileRoute: appLayoutProfileRoute,
   appLayoutReadingsRoute: appLayoutReadingsRoute,
-  appLayoutMetersIdRoute: appLayoutMetersIdRoute,
+  appLayoutMetersIdRoute: appLayoutMetersIdRouteWithChildren,
   appLayoutMetersIndexRoute: appLayoutMetersIndexRoute,
   appLayoutPaymentsIndexRoute: appLayoutPaymentsIndexRoute,
 }

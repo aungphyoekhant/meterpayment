@@ -79,6 +79,11 @@ export function MeterList() {
               View
             </Link>
           </Button>
+          <Button size="sm" variant="ghost" asChild>
+            <Link to="/meters/$id/bills" params={{ id: String(meter.id) }}>
+              Bills
+            </Link>
+          </Button>
           <Button size="sm" variant="outline" onClick={() => setEditingMeter(meter)}>
             Edit
           </Button>

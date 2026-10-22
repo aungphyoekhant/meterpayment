@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useParams, Link } from '@tanstack/react-router'
+import { Link, useParams } from '@tanstack/react-router'
 
 import { metersService } from '@/services/meters.service'
 import { paymentsService } from '@/services/payments.service'
@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator'
 import { PageHeader } from '@/components/page-header'
 
 export function MeterDetail() {
-  const { id } = useParams({ from: '/(app)/_layout/meters/$id' })
+  const { id } = useParams({ from: '/(app)/_layout/meters/$id/' })
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['meters', 'detail', id],
@@ -67,9 +67,16 @@ export function MeterDetail() {
         title={meter.meterNumber}
         description={meter.memberName}
         actions={
-          <Button asChild variant="outline">
-            <Link to="/meters">Back to meters</Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button asChild variant="outline">
+              <Link to="/meters/$id/bills" params={{ id }}>
+                View bills
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/meters">Back to meters</Link>
+            </Button>
+          </div>
         }
       />
 
