@@ -8,6 +8,7 @@ import { ReadingsModule } from './modules/readings/readings.module';
 import { BillsModule } from './modules/bills/bills.module';
 import { PaymentsModule } from './modules/payments/payments.module';
 import { ConfigModule } from '@nestjs/config';
+import s3Config from './config/s3.config';
 import { S3Module } from './modules/s3/s3.module';
 import { PaymentAccountModule } from './modules/payment-account/payment-account.module';
 import { LoggerMiddleware } from './common/middleware/logger.middleware';
@@ -35,6 +36,7 @@ import { RedisModule } from './redis/redis.module';
     NotificationModule,
     ConfigModule.forRoot({
       isGlobal: true,
+      load: [s3Config],
     }),
     S3Module,
     PaymentAccountModule,
@@ -52,6 +54,7 @@ import { RedisModule } from './redis/redis.module';
         new Redis({
           host: process.env.REDIS_HOST || 'localhost',
           port: Number(process.env.REDIS_PORT) || 6379, 
+          db: Number(process.env.REDIS_DB) || 0,
         }),
       ),
 
