@@ -106,9 +106,9 @@ function AppShell() {
   useSessionExpiryRedirect()
 
   return (
-    <div className="flex min-h-svh flex-col md:flex-row">
+    <div className="min-h-svh md:pl-56">
       {/* Mobile bar */}
-      <header className="flex items-center justify-between border-b px-4 py-3 md:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 px-4 py-3 md:hidden">
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" aria-label="Open navigation">
@@ -133,7 +133,7 @@ function AppShell() {
       </header>
 
       {/* Desktop sidebar */}
-      <aside className="hidden shrink-0 flex-col border-r bg-background p-4 md:flex md:w-56">
+      <aside className="hidden md:fixed md:inset-y-0 md:left-0 md:z-40 md:flex md:w-56 md:flex-col md:border-r md:bg-background md:p-4">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <p className="text-sm font-semibold">Meter Payment</p>
@@ -152,7 +152,7 @@ function AppShell() {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-x-auto p-4 md:p-6">
+      <main className="overflow-x-auto p-4 md:p-6">
         <Outlet />
       </main>
     </div>
