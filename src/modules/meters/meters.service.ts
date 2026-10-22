@@ -13,6 +13,7 @@ import { MemberLoginDto } from './dto/member-login.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { paginate } from 'src/common/utils/paginate.util';
 import { CreateMeterDataDto } from './dto/create-meter-response.dto';
+import { MeterImportResponseDto } from './dto/meter-import-response.dto';
 import * as XLSX from 'xlsx';
 
 @Injectable()
@@ -144,7 +145,10 @@ export class MetersService {
     return meter as CreateMeterDataDto;
   }
 
-  async importMetersFromExcel(fileBuffer: Buffer, loggedInUserId?: number) {
+  async importMetersFromExcel(
+    fileBuffer: Buffer,
+    loggedInUserId?: number,
+  ): Promise<MeterImportResponseDto> {
     if (!fileBuffer) {
       throw new BadRequestException('Excel file upload needed');
     }
@@ -201,7 +205,6 @@ export class MetersService {
       });
 
       return {
-        message: 'Excel import successfull',
         insertedCount: result.count,
       };
     } catch (error) {

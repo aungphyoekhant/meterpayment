@@ -100,14 +100,6 @@ export class CreateBillDataDto {
 
 export class CreateBillResponseDto {
   @ApiProperty({
-    description: 'Result message of the create operation',
-    type: 'string',
-    required: false,
-    example: 'Bill created successfully',
-  })
-  message?: string;
-
-  @ApiProperty({
     description: 'Data payload wrapper for the created bill',
     type: () => CreateBillDataDto,
     example: {

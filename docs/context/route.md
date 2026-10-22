@@ -41,7 +41,7 @@ Legend: **P** = public, **A** = authenticated, **R** = role required.
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
 | GET | `/meters/export` | `exportMeters` | A | — | Excel file |
-| POST | `/meters/import` | `importMeters` | A | multipart `file` | `TODO:` |
+| POST | `/meters/import` | `importMeters` | A | multipart `file` | `MeterImportResponseDto` |
 | POST | `/meters/create` | `createMeter` | A | `CreateMeterDto` | `CreateMeterDataDto` |
 | GET | `/meters/all` | `getMeters` | R `OWNER` | `PaginationDto` | paginated `CreateMeterDataDto` |
 | GET | `/meters/:id` | `getMeter` | A | — | `CreateMeterDataDto` |
@@ -53,44 +53,44 @@ Legend: **P** = public, **A** = authenticated, **R** = role required.
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
-| POST | `/readings` | `createReading` | A | `CreateMeterReadingDto` | `TODO:` |
-| GET | `/readings/all` | `getReadings` | A | `PaginationDto` | paginated `TODO:` |
-| GET | `/readings/:id` | `getReading` | A | — | `TODO:` |
-| DELETE | `/readings/:id` | `deleteReading` | A | — | — |
+| POST | `/readings` | `createReading` | A | `CreateMeterReadingDto` | `MeterReadingDataDto` |
+| GET | `/readings/all` | `getReadings` | A | `PaginationDto` | paginated `MeterReadingDataDto` |
+| GET | `/readings/:id` | `getReading` | A | — | `MeterReadingDataDto` |
+| DELETE | `/readings/:id` | `deleteReading` | A | — | empty object |
 
 ### 2.4 Bills — `/bills`
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
 | POST | `/bills` | `createBill` | A | `CreateBillDto` | `CreateBillResponseDto` |
-| GET | `/bills/all` | `getBills` | A | `PaginationDto` | paginated `TODO:` |
-| GET | `/bills/:id` | `getBill` | A | — | `TODO:` |
+| GET | `/bills/all` | `getBills` | R `OWNER` | `PaginationDto` | paginated `BillListItemDto` |
+| GET | `/bills/:id` | `getBill` | R | — | `BillDataDto` |
 
 ### 2.5 Payments — `/payments`
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
-| GET | `/payments/total` | `getTotal` | A | — | `TODO:` |
-| GET | `/payments/meter/:id/total` | `getMeterTotal` | A | — | `TODO:` |
-| POST | `/payments` | `createPayment` | A | `CreatePaymentDto` | `TODO:` |
-| GET | `/payments` | `getPayments` | A | `PaginationDto` | paginated `TODO:` |
-| GET | `/payments/:id` | `getPayment` | A | — | `TODO:` |
-| PATCH | `/payments/:id/approve` | `approvePayment` | R | — | `TODO:` |
+| GET | `/payments/total` | `getTotal` | A | — | number |
+| GET | `/payments/meter/:id/total` | `getMeterTotal` | A | — | number |
+| POST | `/payments` | `createPayment` | A | `CreatePaymentDto` | `PaymentDataDto` |
+| GET | `/payments` | `getPayments` | A | `PaginationDto` | paginated `PaymentDataDto` |
+| GET | `/payments/:id` | `getPayment` | A | — | `PaymentDataDto` |
+| PATCH | `/payments/:id/approve` | `approvePayment` | R | — | `PaymentDataDto` |
 
 ### 2.6 Payment Accounts — `/payment-account`
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
-| POST | `/payment-account` | `create` | R | `CreatePaymentAccountDto` | `TODO:` |
-| GET | `/payment-account` | `getAll` | R | `PaginationDto` | paginated `TODO:` |
-| GET | `/payment-account/:id` | `getOne` | R | — | `TODO:` |
-| PATCH | `/payment-account/:id` | `update` | R | `UpdatePaymentAccountDto` | `TODO:` |
+| POST | `/payment-account` | `create` | R | `CreatePaymentAccountDto` | `PaymentAccountDataDto` |
+| GET | `/payment-account` | `getAll` | R | — | list of `PaymentAccountDataDto` |
+| GET | `/payment-account/:id` | `getOne` | R | — | `PaymentAccountDataDto` |
+| PATCH | `/payment-account/:id` | `update` | R | `UpdatePaymentAccountDto` | `PaymentAccountDataDto` |
 
 ### 2.7 Notifications — `/notifications`
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
-| POST | `/notifications/send` | `send` | R | `NotificationCreateDto` | `TODO:` |
+| POST | `/notifications/send` | `send` | R | `NotificationCreateDto` | `NotificationDataDto` |
 
 ### 2.8 Meta
 

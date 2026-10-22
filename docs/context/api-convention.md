@@ -112,6 +112,7 @@ Controllers **return the payload only**. Never hand-build `{ success, data }`.
 
 **Rules**
 
+
 - `POST` create → `201`. Everything else → `200` unless the operation genuinely returns nothing.
 - A missing resource is `404`, never `200` with `data: null`.
 - A failed role check is `403`, never `401`.
@@ -146,7 +147,23 @@ Implemented by `PaginationDto` (`src/common/dto/pagination.dto.ts`) and `paginat
 - Every request DTO uses `class-validator` decorators: `@IsString()`, `@IsInt()`, `@IsOptional()`, `@IsEmail()`, etc.
 - Dates: ISO-8601 strings. Money and readings: `Decimal`, documented in `data-model.md`.
 
-### 4.3 Idempotency & verbs
+### 4.3 Numeric serialization
+
+Prisma `Decimal` columns (`amount`, `unitPrice`, `usage`, `previousReading`, `currentReading`, `reading`) are serialized by `Prisma.Decimal.toJSON()` as **strings**, not numbers. A response DTO for such a field must therefore declare `type: 'string'` with a string example (`'1851.85'`).
+
+**Known inconsistency:** some services explicitly convert with `Number(...)` before returning, so the same field can be a number on one endpoint and a string on another.
+
+| Endpoint | Decimal fields returned as |
+|---|---|
+| `POST /bills` | number — the service converts with `Number()` |
+| `GET /bills/:id`, `GET /bills/all` | string — raw Prisma row |
+| `GET /payments*`, `POST /payments`, `PATCH /payments/:id/approve` | string — raw Prisma row |
+| `GET /readings*`, `POST /readings` | string — raw Prisma row |
+| `GET /payments/total`, `GET /payments/meter/:id/total` | number — the service aggregates with `Number()` |
+
+`TODO:` decide whether the read endpoints should convert to numbers for a uniform contract. The DTOs document the current behaviour exactly; changing it is a breaking API change.
+
+### 4.4 Idempotency & verbs
 
 | Operation | Method | Path shape |
 |---|---|---|

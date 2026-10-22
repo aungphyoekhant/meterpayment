@@ -1,12 +1,11 @@
-import {
-  Controller,
-  Post,
-  Body,
-  Sse,
-} from '@nestjs/common';
+import { Controller, Post, Body, Sse, HttpStatus } from '@nestjs/common';
+import { ApiOkResponse } from '@nestjs/swagger';
 import { NotificationService } from './notification.service';
 import { Public } from '../auth/decorators/public.decorator';
 import { CreateNotificationDto } from './dto/notification-create.dto';
+import { ResponseMessage } from 'src/common/decorators/response-message.decorator';
+import { ApiSingleResponse } from 'src/common/decorators/api-response.decorator';
+import { NotificationDataDto } from './dto/notification-response.dto';
 import { map, Observable, interval, switchMap } from 'rxjs';
 
 @Public()
@@ -15,6 +14,17 @@ export class NotificationController {
   constructor(private readonly notificationService: NotificationService) {}
 
   @Sse('events')
+  @ApiOkResponse({
+    description: 'Server sent event stream of notifications',
+    content: {
+      'text/event-stream': {
+        schema: {
+          type: 'string',
+          example: 'data: {"id":3,"title":"Bill issued"}',
+        },
+      },
+    },
+  })
   getNotifications(): Observable<any> {
     // Example using interval to periodically emit or poll data streams
     return interval(5000).pipe(
@@ -24,9 +34,14 @@ export class NotificationController {
   }
 
   @Post('send')
-  sendNotification(
-    @Body() notification: CreateNotificationDto
-  ) {
+  @ResponseMessage('Notification sent successfully')
+  @ApiSingleResponse(
+    'Notification sent successfully',
+    NotificationDataDto,
+    '/api/v1/notifications/send',
+    HttpStatus.CREATED,
+  )
+  sendNotification(@Body() notification: CreateNotificationDto) {
     return this.notificationService.createNotification(notification);
   }
 }
