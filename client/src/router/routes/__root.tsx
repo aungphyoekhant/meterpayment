@@ -1,4 +1,5 @@
 import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
+import { HeadContent } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 
 function NotFound() {
@@ -14,7 +15,12 @@ function NotFound() {
 }
 
 export const Route = createRootRoute({
-  component: () => <Outlet />,
+  component: () => (
+    <>
+      <HeadContent />
+      <Outlet />
+    </>
+  ),
   notFoundComponent: NotFound,
   // A render error in one route shows this instead of blanking the app.
   errorComponent: ({ error, reset }) => (

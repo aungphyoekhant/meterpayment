@@ -17,4 +17,5 @@ function Login() {
 
 export const Route = createFileRoute('/(auth)/_layout/login')({
   component: Login,
+  head: () => ({ meta: [{ title: 'Sign in · Meter Payment' }] }),
 })

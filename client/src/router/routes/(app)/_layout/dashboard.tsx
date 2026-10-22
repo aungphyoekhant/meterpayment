@@ -155,4 +155,5 @@ function Dashboard() {
 
 export const Route = createFileRoute('/(app)/_layout/dashboard')({
   component: Dashboard,
+  head: () => ({ meta: [{ title: 'Dashboard · Meter Payment' }] }),
 })

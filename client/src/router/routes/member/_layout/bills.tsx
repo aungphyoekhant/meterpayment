@@ -15,6 +15,11 @@ function MemberBillsPage() {
   )
 }
 
+export const head = () => ({
+  meta: [{ title: 'My bills · Meter Payment' }],
+})
+
 export const Route = createFileRoute('/member/_layout/bills')({
   component: MemberBillsPage,
+  head: () => ({ meta: [{ title: 'My bills · Meter Payment' }] }),
 })

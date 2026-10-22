@@ -16,4 +16,5 @@ function Readings() {
 
 export const Route = createFileRoute('/(app)/_layout/readings')({
   component: Readings,
+  head: () => ({ meta: [{ title: 'Readings · Meter Payment' }] }),
 })

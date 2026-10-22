@@ -24,6 +24,11 @@ function MemberLogin() {
   )
 }
 
+export const head = () => ({
+  meta: [{ title: 'Member sign in · Meter Payment' }],
+})
+
 export const Route = createFileRoute('/member/login')({
   component: MemberLogin,
+  head: () => ({ meta: [{ title: 'Member sign in · Meter Payment' }] }),
 })

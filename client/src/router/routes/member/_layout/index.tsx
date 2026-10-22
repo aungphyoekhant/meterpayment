@@ -6,6 +6,11 @@ function MemberHome() {
   return <MemberDashboard />
 }
 
+export const head = () => ({
+  meta: [{ title: 'My account · Meter Payment' }],
+})
+
 export const Route = createFileRoute('/member/_layout/')({
   component: MemberHome,
+  head: () => ({ meta: [{ title: 'My account · Meter Payment' }] }),
 })

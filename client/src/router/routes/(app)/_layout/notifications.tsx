@@ -53,4 +53,5 @@ function NotificationsPage() {
 
 export const Route = createFileRoute('/(app)/_layout/notifications')({
   component: NotificationsPage,
+  head: () => ({ meta: [{ title: 'Notifications · Meter Payment' }] }),
 })

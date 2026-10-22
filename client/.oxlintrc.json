@@ -19,7 +19,7 @@
       // TanStack Router's file-based routing requires each route file to
       // export its `Route` next to the component, and Shadcn's own files
       // export their variant helpers. Neither can be restructured.
-      "files": ["src/router/routes/**/*.tsx", "src/components/ui/**/*.tsx"],
+      "files": ["src/router/routes/**/*.tsx", "src/router/index.tsx", "src/components/ui/**/*.tsx"],
       "rules": {
         "react/only-export-components": "off"
       }

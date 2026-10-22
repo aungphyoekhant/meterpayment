@@ -17,4 +17,5 @@ function Register() {
 
 export const Route = createFileRoute('/(auth)/_layout/register')({
   component: Register,
+  head: () => ({ meta: [{ title: 'Register · Meter Payment' }] }),
 })
