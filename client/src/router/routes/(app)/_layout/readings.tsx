@@ -1,13 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { ReadingsList } from '@/features/readings/readings-list'
+import { PageHeader } from '@/components/page-header'
 
 function Readings() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Readings</h1>
-        <p className="text-muted-foreground">Meter readings captured from devices</p>
-      </div>
+      <PageHeader
+        title="Readings"
+        description="Meter readings captured from devices"
+      />
       <ReadingsList />
     </div>
   )

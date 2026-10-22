@@ -1,13 +1,11 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
-import { Plus } from 'lucide-react'
 
 import { paymentAccountsService } from '@/services/payment-accounts.service'
-import { ApiError } from '@/services/api-error'
+import { errorMessage } from '@/services/api-error'
+import { useApiMutation } from '@/hooks/use-api-mutation'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,11 +14,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { FileUploadButton } from '@/components/file-upload-button'
+import { FormField } from '@/components/form-field'
 import {
   Select,
   SelectContent,
@@ -28,18 +24,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { FileUploadButton } from '@/components/file-upload-button'
 
 const accountSchema = z.object({
-  paymentMethod: z.enum(['CASH', 'KPAY', 'WAVE', 'CBPAY'], { error: 'Invalid payment method' }),
+  paymentMethod: z.enum(['CASH', 'KPAY', 'WAVE', 'CBPAY'], {
+    error: 'Invalid payment method',
+  }),
   accountName: z.string().min(1, 'Account holder is required'),
   accountNumber: z.string().min(1, 'Account number is required'),
 })
 
 export type PaymentAccountFormValues = z.infer<typeof accountSchema>
 
-export function PaymentAccountCreateDialog() {
-  const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
+interface PaymentAccountCreateDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function PaymentAccountCreateDialog({
+  open,
+  onOpenChange,
+}: PaymentAccountCreateDialogProps) {
   const [serverError, setServerError] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [qrImage, setQrImage] = useState<File | null>(null)
@@ -49,23 +54,30 @@ export function PaymentAccountCreateDialog() {
     defaultValues: { paymentMethod: 'CASH', accountName: '', accountNumber: '' },
   })
 
-  const create = useMutation({
+  const create = useApiMutation({
     mutationFn: (input: {
       paymentMethod: string
       accountName: string
       accountNumber: string
       file: File | null
     }) => paymentAccountsService.create(input),
+    successMessage: 'Payment account created',
+    invalidate: [['payment-accounts']],
     onSuccess: () => {
       setServerError(null)
-      setOpen(false)
-      void queryClient.invalidateQueries({ queryKey: ['payment-accounts'] })
-      toast.success('Payment account created')
+      setQrImage(null)
+      onOpenChange(false)
     },
-    onError: (error) => setServerError(ApiError.from(error)),
+    onError: (error) => setServerError(errorMessage(error)),
   })
 
-  const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = form
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = form
 
   const onSubmit = handleSubmit((values) => {
     // The backend rejects an account without a QR image.
@@ -74,6 +86,7 @@ export function PaymentAccountCreateDialog() {
       return
     }
     setFileError(null)
+    setServerError(null)
     create.mutate({
       paymentMethod: values.paymentMethod,
       accountName: values.accountName,
@@ -83,56 +96,90 @@ export function PaymentAccountCreateDialog() {
   })
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Create payment account
-        </Button>
-      </DialogTrigger>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          reset()
+          setQrImage(null)
+          setFileError(null)
+        }
+        onOpenChange(next)
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create payment account</DialogTitle>
-          <DialogDescription>Register a payment channel account.</DialogDescription>
+          <DialogDescription>
+            Register a payment channel account members pay into.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
-          {serverError ? <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p> : null}
+          {serverError ? (
+            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {serverError}
+            </p>
+          ) : null}
 
-          <div className="space-y-2">
-            <Label htmlFor="pa-method">Payment method</Label>
-            <Select defaultValue="CASH" onValueChange={(v) => setValue('paymentMethod', v as 'CASH')}>
-              <SelectTrigger className="w-full">
+          <FormField
+            id="pa-method"
+            label="Payment method"
+            error={errors.paymentMethod?.message}
+          >
+            <Select
+              defaultValue="CASH"
+              onValueChange={(value) =>
+                setValue('paymentMethod', value as 'CASH', { shouldValidate: true })
+              }
+            >
+              <SelectTrigger id="pa-method" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {['CASH', 'KPAY', 'WAVE', 'CBPAY'].map((method) => (
-                  <SelectItem key={method} value={method}>{method}</SelectItem>
+                  <SelectItem key={method} value={method}>
+                    {method}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {errors.paymentMethod ? <p className="text-sm text-destructive">{errors.paymentMethod.message}</p> : null}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="pa-account-name">Account holder</Label>
+          <FormField
+            id="pa-account-name"
+            label="Account holder"
+            error={errors.accountName?.message}
+          >
             <Input id="pa-account-name" {...register('accountName')} />
-            {errors.accountName ? <p className="text-sm text-destructive">{errors.accountName.message}</p> : null}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="pa-account-number">Account number</Label>
+          <FormField
+            id="pa-account-number"
+            label="Account number"
+            error={errors.accountNumber?.message}
+          >
             <Input id="pa-account-number" {...register('accountNumber')} />
-            {errors.accountNumber ? <p className="text-sm text-destructive">{errors.accountNumber.message}</p> : null}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label>QR image</Label>
-            <FileUploadButton file={qrImage} onChange={(file) => { setQrImage(file); setFileError(null) }} />
-            {fileError ? <p className="text-sm text-destructive">{fileError}</p> : null}
-          </div>
+          <FormField
+            id="pa-qr-image"
+            label="QR image"
+            error={fileError}
+            hint="Required by the backend. Shown to members when they pay."
+          >
+            <FileUploadButton
+              file={qrImage}
+              onChange={(file) => {
+                setQrImage(file)
+                setFileError(null)
+              }}
+            />
+          </FormField>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
             <Button type="submit" disabled={isSubmitting || create.isPending}>
               {create.isPending ? 'Saving…' : 'Create'}
             </Button>

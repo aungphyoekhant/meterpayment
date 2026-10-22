@@ -1,12 +1,11 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
 
 import { meterSchema, type MeterFormValues } from './schemas'
 import { metersService } from '@/services/meters.service'
-import { ApiError } from '@/services/api-error'
+import { errorMessage } from '@/services/api-error'
+import { useApiMutation } from '@/hooks/use-api-mutation'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,10 +16,17 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FormField } from '@/components/form-field'
 
-export function MeterCreateDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const queryClient = useQueryClient()
+interface MeterCreateDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function MeterCreateDialog({
+  open,
+  onOpenChange,
+}: MeterCreateDialogProps) {
   const [serverError, setServerError] = useState<string | null>(null)
 
   const form = useForm<MeterFormValues>({
@@ -28,59 +34,74 @@ export function MeterCreateDialog({ open, onOpenChange }: { open: boolean; onOpe
     defaultValues: { meterNumber: '', memberName: '', phone: '', address: '' },
   })
 
-  const create = useMutation({
+  const create = useApiMutation({
     mutationFn: (input: MeterFormValues) => metersService.create(input),
+    successMessage: 'Meter created',
+    invalidate: [['meters']],
     onSuccess: () => {
       setServerError(null)
-      form.reset()
       onOpenChange(false)
-      void queryClient.invalidateQueries({ queryKey: ['meters'] })
-      toast.success('Meter created')
     },
-    onError: (error) => setServerError(ApiError.from(error)),
+    onError: (error) => setServerError(errorMessage(error)),
   })
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = form
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = form
 
-  const onSubmit = handleSubmit((values) => create.mutate(values))
+  const onSubmit = handleSubmit((values) => {
+    setServerError(null)
+    create.mutate(values)
+  })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) reset()
+        onOpenChange(next)
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create meter</DialogTitle>
-          <DialogDescription>Meter number, member and installation.</DialogDescription>
+          <DialogDescription>
+            Meter number, member and installation address.
+          </DialogDescription>
         </DialogHeader>
-
         <form onSubmit={onSubmit} className="space-y-4">
-          {serverError ? <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p> : null}
+          {serverError ? (
+            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {serverError}
+            </p>
+          ) : null}
 
-          <div className="space-y-2">
-            <Label htmlFor="meter-number">Meter number</Label>
+          <FormField
+            id="meter-number"
+            label="Meter number"
+            error={errors.meterNumber?.message}
+          >
             <Input id="meter-number" {...register('meterNumber')} />
-            {errors.meterNumber ? <p className="text-sm text-destructive">{errors.meterNumber.message}</p> : null}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="member-name">Member name</Label>
+          <FormField
+            id="member-name"
+            label="Member name"
+            error={errors.memberName?.message}
+          >
             <Input id="member-name" {...register('memberName')} />
-            {errors.memberName ? <p className="text-sm text-destructive">{errors.memberName.message}</p> : null}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="phone">Phone</Label>
+          <FormField
+            id="phone"
+            label="Phone"
+            error={errors.phone?.message}
+            hint="The number the member is reachable on."
+          >
             <Input id="phone" {...register('phone')} />
-            {errors.phone ? <p className="text-sm text-destructive">{errors.phone.message}</p> : null}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="address">Address</Label>
+          <FormField id="address" label="Address">
             <Input id="address" {...register('address')} />
-          </div>
+          </FormField>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

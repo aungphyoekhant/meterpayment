@@ -4,16 +4,14 @@ import { getUser } from '@/features/auth/session'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
+import { PageHeader } from '@/components/page-header'
 
 function Profile() {
   const user = getUser()
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Profile</h1>
-        <p className="text-muted-foreground">Your account on this system</p>
-      </div>
+      <PageHeader title="Profile" description="Your account on this system" />
 
       <Card className="max-w-md">
         <CardHeader>

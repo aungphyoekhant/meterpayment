@@ -1,13 +1,13 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
-import { Plus } from 'lucide-react'
 
 import { paymentsService } from '@/services/payments.service'
-import { ApiError } from '@/services/api-error'
+import { billsService } from '@/services/bills.service'
+import { errorMessage } from '@/services/api-error'
+import { useApiMutation } from '@/hooks/use-api-mutation'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,48 +16,76 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { FormField } from '@/components/form-field'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { FileUploadButton } from '@/components/file-upload-button'
 
 const paymentSchema = z.object({
   billId: z.number().int().positive('Select a bill'),
-  paymentMethod: z.enum(['CASH', 'KPAY', 'WAVE', 'CBPAY'], { error: 'Invalid payment method' }),
+  paymentMethod: z.enum(['CASH', 'KPAY', 'WAVE', 'CBPAY'], {
+    error: 'Invalid payment method',
+  }),
   receiptNumber: z.string().min(1, 'Receipt number is required'),
 })
 
 export type PaymentFormValues = z.infer<typeof paymentSchema>
 
-export function PaymentCreateDialog() {
-  const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
+interface PaymentCreateDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function PaymentCreateDialog({ open, onOpenChange }: PaymentCreateDialogProps) {
   const [serverError, setServerError] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
+
+  const { data: billsData } = useQuery({
+    queryKey: ['bills', 'all'],
+    queryFn: () => billsService.list({ limit: 100 }),
+  })
+  const openBills = (billsData?.data.data ?? []).filter(
+    (bill) => bill.status !== 'PAID',
+  )
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
     defaultValues: { billId: 0, paymentMethod: 'CASH', receiptNumber: '' },
   })
 
-  const create = useMutation({
-    mutationFn: (input: { billId: number; paymentMethod: string; receiptNumber: string; file: File | null }) =>
-      paymentsService.createPayment(input),
+  const create = useApiMutation({
+    mutationFn: (input: {
+      billId: number
+      paymentMethod: string
+      receiptNumber: string
+      file: File | null
+    }) => paymentsService.createPayment(input),
+    successMessage: 'Payment created',
+    invalidate: [['payments'], ['bills']],
     onSuccess: () => {
       setServerError(null)
       setReceiptFile(null)
-      setOpen(false)
-      void queryClient.invalidateQueries({ queryKey: ['payments'] })
-      void queryClient.invalidateQueries({ queryKey: ['bills'] })
-      toast.success('Payment created')
+      onOpenChange(false)
     },
-    onError: (error) => setServerError(ApiError.from(error)),
+    onError: (error) => setServerError(errorMessage(error)),
   })
 
-  const { register, handleSubmit, setValue, formState: { errors, isSubmitting } } = form
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = form
 
   const onSubmit = handleSubmit((values) => {
     // The backend rejects a payment without a receipt image.
@@ -66,6 +94,7 @@ export function PaymentCreateDialog() {
       return
     }
     setFileError(null)
+    setServerError(null)
     create.mutate({
       billId: values.billId,
       paymentMethod: values.paymentMethod,
@@ -75,56 +104,103 @@ export function PaymentCreateDialog() {
   })
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Plus className="mr-2 h-4 w-4" />
-          Create payment
-        </Button>
-      </DialogTrigger>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          reset()
+          setReceiptFile(null)
+          setFileError(null)
+        }
+        onOpenChange(next)
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Create payment</DialogTitle>
-          <DialogDescription>Record a payment against a bill and upload the receipt.</DialogDescription>
+          <DialogDescription>
+            Record a payment against a bill and upload the receipt.
+          </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
-          {serverError ? <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p> : null}
+          {serverError ? (
+            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {serverError}
+            </p>
+          ) : null}
 
-          <div className="space-y-2">
-            <Label htmlFor="pay-bill">Bill</Label>
-            <Input id="pay-bill" type="number" {...register('billId', { valueAsNumber: true })} />
-            {errors.billId ? <p className="text-sm text-destructive">{errors.billId.message}</p> : null}
-          </div>
+          <FormField id="pay-bill" label="Bill" error={errors.billId?.message}>
+            <Select
+              value={String(watch('billId'))}
+              onValueChange={(value) =>
+                setValue('billId', Number(value), { shouldValidate: true })
+              }
+            >
+              <SelectTrigger id="pay-bill" className="w-full">
+                <SelectValue placeholder="Select a bill" />
+              </SelectTrigger>
+              <SelectContent>
+                {openBills.map((bill) => (
+                  <SelectItem key={bill.id} value={String(bill.id)}>
+                    #{bill.id} — {bill.meter?.memberName ?? `Meter ${bill.meterId}`}{' '}
+                    ({bill.amount})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="pay-method">Payment method</Label>
-            <Select defaultValue="CASH" onValueChange={(v) => setValue('paymentMethod', v as 'CASH')}>
-              <SelectTrigger className="w-full">
+          <FormField
+            id="pay-method"
+            label="Payment method"
+            error={errors.paymentMethod?.message}
+          >
+            <Select
+              defaultValue="CASH"
+              onValueChange={(value) =>
+                setValue('paymentMethod', value as 'CASH', { shouldValidate: true })
+              }
+            >
+              <SelectTrigger id="pay-method" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {['CASH', 'KPAY', 'WAVE', 'CBPAY'].map((method) => (
-                  <SelectItem key={method} value={method}>{method}</SelectItem>
+                  <SelectItem key={method} value={method}>
+                    {method}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {errors.paymentMethod ? <p className="text-sm text-destructive">{errors.paymentMethod.message}</p> : null}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="pay-receipt">Receipt number</Label>
+          <FormField
+            id="pay-receipt"
+            label="Receipt number"
+            error={errors.receiptNumber?.message}
+          >
             <Input id="pay-receipt" {...register('receiptNumber')} />
-            {errors.receiptNumber ? <p className="text-sm text-destructive">{errors.receiptNumber.message}</p> : null}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label>Transaction image</Label>
-            <FileUploadButton file={receiptFile} onChange={(file) => { setReceiptFile(file); setFileError(null) }} />
-            {fileError ? <p className="text-sm text-destructive">{fileError}</p> : null}
-          </div>
+          <FormField
+            id="pay-receipt-image"
+            label="Transaction image"
+            error={fileError}
+            hint="Required by the backend. A photo of the receipt works."
+          >
+            <FileUploadButton
+              file={receiptFile}
+              onChange={(file) => {
+                setReceiptFile(file)
+                setFileError(null)
+              }}
+            />
+          </FormField>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
             <Button type="submit" disabled={isSubmitting || create.isPending}>
               {create.isPending ? 'Saving…' : 'Create'}
             </Button>

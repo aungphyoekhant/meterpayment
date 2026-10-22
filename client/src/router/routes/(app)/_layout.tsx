@@ -5,9 +5,12 @@ import {
   Gauge,
   LayoutDashboard,
   LogOut,
+  Menu,
   Receipt,
+  User,
   Wallet,
 } from 'lucide-react'
+import { useState } from 'react'
 
 import { getToken, getUser, clearSession } from '@/features/auth/session'
 import { ThemeToggle } from '@/components/theme-toggle'
@@ -15,6 +18,13 @@ import { NotificationBell } from '@/components/notification-bell'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { Badge } from '@/components/ui/badge'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 
 const NAV = [
@@ -32,12 +42,88 @@ function signOut() {
   window.location.assign('/login')
 }
 
-function AppShell() {
+function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <nav className="flex flex-col gap-1">
+      {NAV.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to}
+          onClick={onNavigate}
+          className={cn(
+            'flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+            '[&.active]:bg-accent [&.active]:font-medium [&.active]:text-accent-foreground',
+          )}
+        >
+          <item.icon className="h-4 w-4 shrink-0" />
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+function UserCard() {
   const user = getUser()
 
   return (
+    <div className="space-y-3">
+      <Separator />
+      {user ? (
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium">{user.email}</p>
+            <Badge variant="secondary" className="mt-1 text-[10px]">
+              {user.role}
+            </Badge>
+          </div>
+          <Button size="sm" variant="ghost" asChild>
+            <Link to="/profile" aria-label="Profile">
+              <User className="h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      ) : null}
+      <Button variant="outline" size="sm" className="w-full" onClick={signOut}>
+        <LogOut className="mr-2 h-4 w-4" />
+        Sign out
+      </Button>
+    </div>
+  )
+}
+
+function AppShell() {
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  return (
     <div className="flex min-h-svh flex-col md:flex-row">
-      <aside className="flex shrink-0 flex-col border-b bg-background p-4 md:w-56 md:border-b-0 md:border-r">
+      {/* Mobile bar */}
+      <header className="flex items-center justify-between border-b px-4 py-3 md:hidden">
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Open navigation">
+              <Menu className="h-5 w-5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="w-72 p-0">
+            <SheetHeader className="border-b p-4">
+              <SheetTitle>Meter Payment</SheetTitle>
+            </SheetHeader>
+            <div className="flex h-full flex-col justify-between p-4">
+              <NavLinks onNavigate={() => setMenuOpen(false)} />
+              <UserCard />
+            </div>
+          </SheetContent>
+        </Sheet>
+        <p className="text-sm font-semibold">Meter Payment</p>
+        <div className="flex items-center gap-1">
+          <NotificationBell />
+          <ThemeToggle />
+        </div>
+      </header>
+
+      {/* Desktop sidebar */}
+      <aside className="hidden shrink-0 flex-col border-r bg-background p-4 md:flex md:w-56">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <p className="text-sm font-semibold">Meter Payment</p>
@@ -49,38 +135,10 @@ function AppShell() {
           </div>
         </div>
 
-        <nav className="flex flex-1 flex-col gap-1 md:flex-row md:flex-col md:overflow-y-auto">
-          {NAV.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={cn(
-                'flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
-                '[&.active]:bg-accent [&.active]:font-medium [&.active]:text-accent-foreground',
-              )}
-            >
-              <item.icon className="h-4 w-4 shrink-0" />
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks />
 
-        <div className="mt-4 space-y-3 md:mt-0">
-          <Separator />
-          {user && (
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="truncate text-xs font-medium">{user.email}</p>
-                <Badge variant="secondary" className="mt-1 text-[10px]">
-                  {user.role}
-                </Badge>
-              </div>
-            </div>
-          )}
-          <Button variant="outline" size="sm" className="w-full" onClick={signOut}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Sign out
-          </Button>
+        <div className="mt-auto">
+          <UserCard />
         </div>
       </aside>
 

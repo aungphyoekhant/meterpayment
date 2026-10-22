@@ -1,28 +1,27 @@
 import { useRef } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import { Download, Upload } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { metersService } from '@/services/meters.service'
-import { ApiError } from '@/services/api-error'
+import { useApiMutation } from '@/hooks/use-api-mutation'
 import { Button } from '@/components/ui/button'
 
 export function MeterImportExport() {
-  const queryClient = useQueryClient()
   const inputRef = useRef<HTMLInputElement>(null)
 
-  const importMeters = useMutation({
+  const importMeters = useApiMutation({
     mutationFn: (file: File) => metersService.importMeters(file),
+    successMessage: 'Meters imported',
+    invalidate: [['meters']],
     onSuccess: (response) => {
       const inserted = response?.data?.insertedCount ?? 0
       toast.success(`Imported ${inserted} meter(s)`)
-      void queryClient.invalidateQueries({ queryKey: ['meters'] })
     },
-    onError: (error) => toast.error(ApiError.from(error)),
   })
 
-  const exportMeters = useMutation({
+  const exportMeters = useApiMutation({
     mutationFn: () => metersService.export(),
+    successMessage: 'Meter sheet downloaded',
     onSuccess: (blob) => {
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
@@ -30,9 +29,7 @@ export function MeterImportExport() {
       link.download = 'meters.xlsx'
       link.click()
       URL.revokeObjectURL(url)
-      toast.success('Meter sheet downloaded')
     },
-    onError: (error) => toast.error(ApiError.from(error)),
   })
 
   return (

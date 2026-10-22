@@ -1,13 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { MeterList } from '@/features/meter/meter-list'
+import { PageHeader } from '@/components/page-header'
 
 function Meters() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Meters</h1>
-        <p className="text-muted-foreground">All registered meters</p>
-      </div>
+      <PageHeader
+        title="Meters"
+        description="All registered meters and their members"
+      />
       <MeterList />
     </div>
   )

@@ -1,13 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { BillsList } from '@/features/bills/bills-list'
+import { PageHeader } from '@/components/page-header'
 
 function Bills() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Bills</h1>
-        <p className="text-muted-foreground">Water payment bills issued to meters</p>
-      </div>
+      <PageHeader
+        title="Bills"
+        description="Water payment bills issued to meters"
+      />
       <BillsList />
     </div>
   )

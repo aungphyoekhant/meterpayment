@@ -1,13 +1,13 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { toast } from 'sonner'
-import { Bell } from 'lucide-react'
 
 import { notificationsService } from '@/services/notifications.service'
-import { ApiError } from '@/services/api-error'
+import { metersService } from '@/services/meters.service'
+import { errorMessage } from '@/services/api-error'
+import { useApiMutation } from '@/hooks/use-api-mutation'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -16,10 +16,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FormField } from '@/components/form-field'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 
 const notificationSchema = z.object({
   meterId: z.number().int().positive('Select a meter'),
@@ -29,74 +35,103 @@ const notificationSchema = z.object({
 
 export type NotificationFormValues = z.infer<typeof notificationSchema>
 
-export function NotificationSendDialog() {
-  const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
+interface NotificationSendDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+export function NotificationSendDialog({
+  open,
+  onOpenChange,
+}: NotificationSendDialogProps) {
   const [serverError, setServerError] = useState<string | null>(null)
+
+  const { data: metersData } = useQuery({
+    queryKey: ['meters', 'all'],
+    queryFn: () => metersService.list({ limit: 100 }),
+  })
+  const meters = metersData?.data.data ?? []
 
   const form = useForm<NotificationFormValues>({
     resolver: zodResolver(notificationSchema),
     defaultValues: { meterId: 0, title: '', message: '' },
   })
 
-  const send = useMutation({
+  const send = useApiMutation({
     mutationFn: (input: { meterId: number; title: string; message: string }) =>
       notificationsService.send(input),
+    successMessage: 'Notification sent',
+    invalidate: [['notifications']],
     onSuccess: () => {
       setServerError(null)
-      setOpen(false)
-      void queryClient.invalidateQueries({ queryKey: ['notifications'] })
-      toast.success('Notification sent')
+      onOpenChange(false)
     },
-    onError: (error) => setServerError(ApiError.from(error)),
+    onError: (error) => setServerError(errorMessage(error)),
   })
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = form
+  const { register, handleSubmit, reset, watch, setValue, formState: { errors, isSubmitting } } = form
 
-  const onSubmit = handleSubmit((values) =>
+  const onSubmit = handleSubmit((values) => {
+    setServerError(null)
     send.mutate({
       meterId: values.meterId,
       title: values.title,
       message: values.message,
-    }),
-  )
+    })
+  })
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Bell className="mr-2 h-4 w-4" />
-          Send notification
-        </Button>
-      </DialogTrigger>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) reset()
+        onOpenChange(next)
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Send notification</DialogTitle>
           <DialogDescription>Notify a meter holder about a bill.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
-          {serverError ? <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{serverError}</p> : null}
+          {serverError ? (
+            <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {serverError}
+            </p>
+          ) : null}
 
-          <div className="space-y-2">
-            <Label htmlFor="not-meter">Meter</Label>
-            <Input id="not-meter" type="number" {...register('meterId', { valueAsNumber: true })} />
-            {errors.meterId ? <p className="text-sm text-destructive">{errors.meterId.message}</p> : null}
-          </div>
+          <FormField id="not-meter" label="Meter" error={errors.meterId?.message}>
+            <Select
+              value={String(watch('meterId'))}
+              onValueChange={(value) =>
+                setValue('meterId', Number(value), { shouldValidate: true })
+              }
+            >
+              <SelectTrigger id="not-meter" className="w-full">
+                <SelectValue placeholder="Select a meter" />
+              </SelectTrigger>
+              <SelectContent>
+                {meters.map((meter) => (
+                  <SelectItem key={meter.id} value={String(meter.id)}>
+                    {meter.meterNumber} — {meter.memberName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="not-title">Title</Label>
+          <FormField id="not-title" label="Title" error={errors.title?.message}>
             <Input id="not-title" {...register('title')} />
-            {errors.title ? <p className="text-sm text-destructive">{errors.title.message}</p> : null}
-          </div>
+          </FormField>
 
-          <div className="space-y-2">
-            <Label htmlFor="not-message">Message</Label>
+          <FormField id="not-message" label="Message" error={errors.message?.message}>
             <Input id="not-message" {...register('message')} />
-            {errors.message ? <p className="text-sm text-destructive">{errors.message.message}</p> : null}
-          </div>
+          </FormField>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
             <Button type="submit" disabled={isSubmitting || send.isPending}>
               {send.isPending ? 'Sending…' : 'Send'}
             </Button>

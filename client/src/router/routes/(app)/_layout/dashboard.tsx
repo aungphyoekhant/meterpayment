@@ -1,6 +1,5 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 
 import { metersService } from '@/services/meters.service'
 import { paymentsService } from '@/services/payments.service'
@@ -11,9 +10,10 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { StatusBadge } from '@/components/status-badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { PageHeader } from '@/components/page-header'
 import {
   Table,
   TableBody,
@@ -57,7 +57,7 @@ function StatCard({
 
 function Dashboard() {
   const meters = useQuery({
-    queryKey: ['meters', 'all', { search: '' }],
+    queryKey: ['meters', 'all'],
     queryFn: () => metersService.list({ limit: 1 }),
   })
 
@@ -72,7 +72,7 @@ function Dashboard() {
   })
 
   const bills = useQuery({
-    queryKey: ['bills', 'all', { search: '' }],
+    queryKey: ['bills', 'all'],
     queryFn: () => billsService.list({ limit: 100 }),
   })
 
@@ -82,10 +82,7 @@ function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Dashboard</h1>
-        <p className="text-muted-foreground">System overview</p>
-      </div>
+      <PageHeader title="Dashboard" description="System overview" />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
@@ -143,13 +140,7 @@ function Dashboard() {
                     <TableCell>{payment.amount}</TableCell>
                     <TableCell>{payment.paymentMethod}</TableCell>
                     <TableCell>
-                      <Badge
-                        variant={
-                          payment.status === 'APPROVED' ? 'default' : 'secondary'
-                        }
-                      >
-                        {payment.status}
-                      </Badge>
+                      <StatusBadge status={payment.status} />
                     </TableCell>
                   </TableRow>
                 ))}
