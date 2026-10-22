@@ -1,8 +1,14 @@
 import { ApiExtraModels, ApiProperty } from '@nestjs/swagger';
-import { BillStatus, MeterStatus, PaymentMethod, PaymentStatus, Role } from 'generated/prisma/enums';
-import { CreateMeterDataDto } from '../../meters/dto/create-meter-response.dto';
-import { MeterReadingDataDto } from '../../readings/dto/meter-reading-response.dto';
-import { PaymentDataDto } from '../../payments/dto/payment-response.dto';
+import {
+  BillStatus,
+  MeterStatus,
+  PaymentMethod,
+  PaymentStatus,
+  Role,
+} from 'generated/prisma/enums';
+import { CreateMeterDataDto } from 'src/modules/meters/dto/create-meter-response.dto';
+import { MeterReadingDataDto } from 'src/modules/readings/dto/meter-reading-response.dto';
+import { PaymentDataDto } from 'src/modules/payments/dto/payment-response.dto';
 
 export class BillDataDto {
   @ApiProperty({

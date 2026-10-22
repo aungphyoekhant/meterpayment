@@ -5,6 +5,8 @@ import {
   Get,
   Put,
   Param,
+  ParseIntPipe,
+  UseGuards,
   Delete,
   Query,
   Res,
@@ -23,6 +25,7 @@ import { MemberLoginDto } from './dto/member-login.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { Role } from 'generated/prisma/enums';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
 import { Public } from '../auth/decorators/public.decorator';
 import {
   ApiPaginatedResponse,
@@ -99,8 +102,8 @@ export class MetersController {
     return this.metersService.createMeter(dto, userId);
   }
 
-  @Public()
   @Get('all')
+  @UseGuards(RolesGuard)
   @ResponseMessage('Meters retrieved successfully')
   @ApiQuery({ type: PaginationDto })
   @ApiPaginatedResponse(
@@ -108,10 +111,6 @@ export class MetersController {
     CreateMeterDataDto,
     '/api/v1/meters',
   )
-  @ApiOkResponse({
-    description: 'Meters retrieved successfully',
-    type: CreateMeterDataDto,
-  })
   @Roles(Role.OWNER)
   async getMeters(@Query() dto: PaginationDto) {
     return this.metersService.getMeters(dto);
@@ -125,7 +124,7 @@ export class MetersController {
     '/api/v1/meters',
     HttpStatus.OK,
   )
-  async getMeter(@Param('id') id: number) {
+  async getMeter(@Param('id', ParseIntPipe) id: number) {
     return this.metersService.getMeter(id);
   }
 
@@ -137,7 +136,10 @@ export class MetersController {
     '/api/v1/meters',
     HttpStatus.OK,
   )
-  async updateMeter(@Param('id') id: number, @Body() dto: UpdateMeterDto) {
+  async updateMeter(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateMeterDto,
+  ) {
     return this.metersService.updateMeter(id, dto);
   }
 
@@ -149,7 +151,7 @@ export class MetersController {
     '/api/v1/meters',
     HttpStatus.OK,
   )
-  async deleteMeter(@Param('id') id: number) {
+  async deleteMeter(@Param('id', ParseIntPipe) id: number) {
     return this.metersService.deleteMeter(id);
   }
 

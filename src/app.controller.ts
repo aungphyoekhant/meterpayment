@@ -1,7 +1,7 @@
 import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse } from '@nestjs/swagger';
 import { AppService } from './app.service';
 import { SkipThrottle } from '@nestjs/throttler';
+import { ApiSingleResponse } from './common/decorators/api-response.decorator';
 
 @Controller()
 export class AppController {
@@ -9,9 +9,8 @@ export class AppController {
 
   @SkipThrottle()
   @Get()
-  @ApiOkResponse({
-    description: 'Service banner',
-    type: String,
+  @ApiSingleResponse('Service banner', {
+    type: 'string',
     example: '🔀Vealliage Meter Payment System...🤷',
   })
   getHello(): string {

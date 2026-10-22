@@ -43,6 +43,7 @@ export class BillsController {
   }
 
   @Get('all')
+  @UseGuards(RolesGuard)
   @Roles(Role.OWNER)
   @ResponseMessage('Bills retrieved successfully')
   @ApiPaginatedResponse(
@@ -55,6 +56,7 @@ export class BillsController {
   }
 
   @Get(':id')
+  @UseGuards(RolesGuard)
   @Roles(Role.OWNER, Role.MEMBER)
   @ResponseMessage('Bill retrieved successfully')
   @ApiSingleResponse(

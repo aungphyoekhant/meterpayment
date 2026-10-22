@@ -50,6 +50,13 @@ export function ApiPaginatedResponse(
           data: {
             type: 'object',
             properties: {
+              source: {
+                type: 'string',
+                description:
+                  'Where the page was served from, when the endpoint caches',
+                enum: ['database', 'redis_cache'],
+                example: 'database',
+              },
               data: {
                 type: 'array',
                 items: isClass
@@ -96,15 +103,8 @@ export function ApiListResponse(
           statusCode: { type: 'number', example: 200 },
           message: { type: 'string', example: description },
           data: {
-            type: 'object',
-            properties: {
-              data: {
-                type: 'array',
-                items: isClass
-                  ? { $ref: getSchemaPath(itemSchema) }
-                  : itemSchema,
-              },
-            },
+            type: 'array',
+            items: isClass ? { $ref: getSchemaPath(itemSchema) } : itemSchema,
           },
           timestamp: { type: 'string', example: '2026-09-08T07:11:13.127Z' },
           url: { type: 'string', example: pathExample },

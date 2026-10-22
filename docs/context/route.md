@@ -63,15 +63,15 @@ Legend: **P** = public, **A** = authenticated, **R** = role required.
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
 | POST | `/bills` | `createBill` | A | `CreateBillDto` | `CreateBillResponseDto` |
-| GET | `/bills/all` | `getBills` | R `OWNER` | `PaginationDto` | paginated `BillListItemDto` |
+| GET | `/bills/all` | `getAllBills` | R `OWNER` | `PaginationDto` | paginated `BillListItemDto` |
 | GET | `/bills/:id` | `getBill` | R | — | `BillDataDto` |
 
 ### 2.5 Payments — `/payments`
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
-| GET | `/payments/total` | `getTotal` | A | — | number |
-| GET | `/payments/meter/:id/total` | `getMeterTotal` | A | — | number |
+| GET | `/payments/total` | `totalPayments` | A | — | number |
+| GET | `/payments/meter/:id/total` | `getMeterByIdTotalAmount` | A | — | number |
 | POST | `/payments` | `createPayment` | A | `CreatePaymentDto` | `PaymentDataDto` |
 | GET | `/payments` | `getPayments` | A | `PaginationDto` | paginated `PaymentDataDto` |
 | GET | `/payments/:id` | `getPayment` | A | — | `PaymentDataDto` |
@@ -81,16 +81,17 @@ Legend: **P** = public, **A** = authenticated, **R** = role required.
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
-| POST | `/payment-account` | `create` | R | `CreatePaymentAccountDto` | `PaymentAccountDataDto` |
-| GET | `/payment-account` | `getAll` | R | — | list of `PaymentAccountDataDto` |
-| GET | `/payment-account/:id` | `getOne` | R | — | `PaymentAccountDataDto` |
-| PATCH | `/payment-account/:id` | `update` | R | `UpdatePaymentAccountDto` | `PaymentAccountDataDto` |
+| POST | `/payment-account` | `createPaymentAccount` | A | `CreatePaymentAccountDto` | `PaymentAccountDataDto` |
+| GET | `/payment-account` | `getPaymentAccounts` | A | — | list of `PaymentAccountDataDto` |
+| GET | `/payment-account/:id` | `getPaymentAccount` | A | — | `PaymentAccountDataDto` |
+| PATCH | `/payment-account/:id` | `updatePaymentAccount` | A | `UpdatePaymentAccountDto` | `PaymentAccountDataDto` |
 
 ### 2.7 Notifications — `/notifications`
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
-| POST | `/notifications/send` | `send` | R | `NotificationCreateDto` | `NotificationDataDto` |
+| GET | `/notifications/events` | `getNotifications` | P | — | SSE stream (`text/event-stream`) |
+| POST | `/notifications/send` | `sendNotification` | A | `NotificationCreateDto` | `NotificationResponseDto` |
 
 ### 2.8 Meta
 

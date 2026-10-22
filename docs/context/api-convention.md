@@ -149,7 +149,7 @@ Implemented by `PaginationDto` (`src/common/dto/pagination.dto.ts`) and `paginat
 
 ### 4.3 Numeric serialization
 
-Prisma `Decimal` columns (`amount`, `unitPrice`, `usage`, `previousReading`, `currentReading`, `reading`) are serialized by `Prisma.Decimal.toJSON()` as **strings**, not numbers. A response DTO for such a field must therefore declare `type: 'string'` with a string example (`'1851.85'`).
+Prisma `Decimal` columns (`amount`, `unitPrice`, `usage`, `previousReading`, `currentReading`, `reading`) are serialized by `Prisma.Decimal.toJSON()` as **strings**, not numbers. A response DTO for a field that is returned as a raw Prisma row must therefore declare `type: 'string'` with a string example (`'1851.85'`). Endpoints whose service converts the value with `Number(...)` first return a number instead.
 
 **Known inconsistency:** some services explicitly convert with `Number(...)` before returning, so the same field can be a number on one endpoint and a string on another.
 
@@ -308,6 +308,7 @@ Notifications are pushed over Socket.IO.
 
 ## 11. Open Items
 
+- [ ] Map Prisma errors to status codes. A foreign-key violation (for example posting a reading against a `meterId` that does not exist) currently surfaces as an unhandled `500` instead of `400`/`404`. `Prisma.PrismaClientKnownRequestError` codes `P2002` (unique), `P2003` (foreign key) and `P2025` (not found) should be translated in `HttpExceptionFilter`.
 - [ ] Decide the base path and whether `/api/v1` is applied globally (`main.ts` currently sets no global prefix, but every Swagger example says `/api/v1/...`).
 - [ ] Adopt `204` for deletes or standardize on `200` with a message.
 - [ ] Decide `400` vs `422` for business-rule violations.

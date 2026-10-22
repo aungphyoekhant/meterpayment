@@ -44,3 +44,19 @@ export class NotificationDataDto {
   })
   createdAt!: Date;
 }
+
+export class NotificationResponseDto {
+  @ApiProperty({
+    description: 'Data payload wrapper',
+    type: () => NotificationDataDto,
+    example: {
+      id: 5,
+      meterId: 3,
+      title: 'Bill issued',
+      message: 'Your bill is ready to pay',
+      isRead: false,
+      createdAt: '2026-09-08T08:08:52.831Z',
+    },
+  })
+  data!: NotificationDataDto;
+}

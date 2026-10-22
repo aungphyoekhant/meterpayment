@@ -1,4 +1,8 @@
-import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from 'src/common/prisma/prisma.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { S3Service } from '../s3/s3.service';
@@ -7,10 +11,8 @@ import { paginate } from 'src/common/utils/paginate.util';
 import { BillStatus, PaymentStatus } from 'generated/prisma/enums';
 import { NotificationService } from '../notification/notification.service';
 
-
 @Injectable()
 export class PaymentsService {
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly s3Service: S3Service,
@@ -18,22 +20,21 @@ export class PaymentsService {
   ) {}
 
   async createPayment(dto: CreatePaymentDto, file: Express.Multer.File) {
-
     let imageKey: string | null = null;
 
-    if (file){
+    if (file) {
       imageKey = await this.s3Service.uploadFile(file, 'payments');
     }
 
-    if(!imageKey){
+    if (!imageKey) {
       throw new InternalServerErrorException('Failed to upload file to S3');
     }
 
-    console.log("Image Key After Upload:", imageKey);
+    console.log('Image Key After Upload:', imageKey);
 
     if (imageKey) {
       const url = await this.s3Service.getPresignedUrl(imageKey);
-      console.log("URL:", url);
+      console.log('URL:', url);
     }
 
     const bill = await this.prisma.bill.findUnique({
@@ -48,7 +49,7 @@ export class PaymentsService {
       this.prisma.payment.create({
         data: {
           billId: dto.billId,
-          amount: bill.amount, 
+          amount: bill.amount,
           paymentMethod: dto.paymentMethod,
           receiptNumber: dto.receiptNumber,
           transactionImage: imageKey,
@@ -60,18 +61,18 @@ export class PaymentsService {
     return payment;
   }
 
-  async getPayments(dto : PaginationDto){
+  async getPayments(dto: PaginationDto) {
     return paginate(this.prisma.payment, dto, {
-      orderBy : {
-        createdAt : 'desc',
-      }
-    })
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
   }
 
-  async getPayment(id : number){
+  async getPayment(id: number) {
     const payment = await this.prisma.payment.findUnique({
-      where : { id : id},
-    })
+      where: { id: id },
+    });
 
     if (!payment) {
       throw new NotFoundException(`Payment with ID  not found`);
@@ -81,39 +82,36 @@ export class PaymentsService {
   }
 
   async getTotalAmount() {
-    
-      const result = await this.prisma.payment.aggregate({
-        _sum: {
-          amount: true,
-        },
-      });
-  
-      const total = result._sum.amount ? Number(result._sum.amount) : 0;
-      
-      return total;
+    const result = await this.prisma.payment.aggregate({
+      _sum: {
+        amount: true,
+      },
+    });
+
+    const total = result._sum.amount ? Number(result._sum.amount) : 0;
+
+    return total;
   }
 
-  async getMeterByIdTotalAmount(id : number){
+  async getMeterByIdTotalAmount(id: number) {
     const result = await this.prisma.payment.aggregate({
-      where : {
-        
-        bill : {
-          meterId : id,
+      where: {
+        bill: {
+          meterId: id,
         },
       },
 
       _sum: {
-        amount : true,
+        amount: true,
       },
+    });
 
-    })
-
-    if(result._sum.amount === undefined || result._sum.amount === null){
-      throw new NotFoundException(`Payment with ID  not found`);
+    if (result._sum.amount === undefined || result._sum.amount === null) {
+      throw new NotFoundException(`No payments found for meter ${id}`);
     }
 
-    if(!result){
-      throw new NotFoundException(`Payment with ID  not found`);
+    if (!result) {
+      throw new NotFoundException(`No payments found for meter ${id}`);
     }
 
     const total = result._sum.amount ? Number(result._sum.amount) : 0;
@@ -121,37 +119,39 @@ export class PaymentsService {
     return total;
   }
 
-  async approvePayment(id : number){
+  async approvePayment(id: number) {
     const payment = await this.prisma.payment.findUnique({
-      where : { id : id },
-      include : {
-        bill : true,
-      }
-    })
+      where: { id: id },
+      include: {
+        bill: true,
+      },
+    });
 
-    if(!payment){
+    if (!payment) {
       throw new NotFoundException(`Payment with ID  not found`);
     }
 
     const isFullPayment = Number(payment.amount) >= Number(payment.bill.amount);
-    const targetBillStatus = isFullPayment ? BillStatus.PAID : BillStatus.PARTIAL;
+    const targetBillStatus = isFullPayment
+      ? BillStatus.PAID
+      : BillStatus.PARTIAL;
 
-    const  [updatePayment] = await this.prisma.$transaction([
+    const [updatePayment] = await this.prisma.$transaction([
       this.prisma.payment.update({
-        where : { id : id },
-        data : {
-          status : PaymentStatus.APPROVED,
-          paidAt : new Date(),
-        }
+        where: { id: id },
+        data: {
+          status: PaymentStatus.APPROVED,
+          paidAt: new Date(),
+        },
       }),
 
       this.prisma.bill.update({
-        where : { id : payment.bill.id },
-        data : {
-          status : targetBillStatus,
-        }
-      })
-    ])
+        where: { id: payment.bill.id },
+        data: {
+          status: targetBillStatus,
+        },
+      }),
+    ]);
 
     await this.notificationService.createNotification({
       meterId: payment.bill.meterId,
@@ -160,7 +160,5 @@ export class PaymentsService {
     });
 
     return updatePayment;
-    
-  }  
-
+  }
 }
