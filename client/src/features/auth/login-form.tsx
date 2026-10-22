@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { loginSchema, type LoginFormValues } from './schemas'
@@ -16,6 +16,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -85,6 +86,12 @@ export function LoginForm() {
           </Button>
         </form>
       </CardContent>
+
+      <CardFooter className="justify-center text-sm text-muted-foreground">
+        <Link to="/member/login" className="underline underline-offset-4">
+          Member sign in
+        </Link>
+      </CardFooter>
     </Card>
   )
 }

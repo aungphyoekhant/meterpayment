@@ -2,10 +2,13 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useState } from 'react'
+import { useNavigate } from '@tanstack/react-router'
 
 import { metersService } from '@/services/meters.service'
 import { errorMessage } from '@/services/api-error'
 import { useApiMutation } from '@/hooks/use-api-mutation'
+import { saveMemberMeter } from './session'
+
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -16,7 +19,6 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { FormField } from '@/components/form-field'
-import { Separator } from '@/components/ui/separator'
 
 const memberLoginSchema = z.object({
   meterNumber: z.string().min(1, 'Meter number is required'),
@@ -28,12 +30,8 @@ const memberLoginSchema = z.object({
 export type MemberLoginValues = z.infer<typeof memberLoginSchema>
 
 export function MemberLoginForm() {
+  const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
-  const [found, setFound] = useState<{
-    meterNumber: string
-    memberName: string
-    phone: string | null
-  } | null>(null)
 
   const form = useForm<MemberLoginValues>({
     resolver: zodResolver(memberLoginSchema),
@@ -44,12 +42,10 @@ export function MemberLoginForm() {
     mutationFn: (values: MemberLoginValues) => metersService.memberLogin(values),
     onSuccess: (response) => {
       setServerError(null)
-      setFound(response.data)
+      saveMemberMeter(response.data)
+      navigate({ to: '/member' })
     },
-    onError: (error) => {
-      setFound(null)
-      setServerError(errorMessage(error))
-    },
+    onError: (error) => setServerError(errorMessage(error)),
   })
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = form
@@ -73,13 +69,6 @@ export function MemberLoginForm() {
             </p>
           ) : null}
 
-          {found ? (
-            <div className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
-              <p className="font-medium">{found.memberName}</p>
-              <p className="text-muted-foreground">Meter {found.meterNumber}</p>
-            </div>
-          ) : null}
-
           <FormField
             id="ml-meter"
             label="Meter number"
@@ -93,14 +82,9 @@ export function MemberLoginForm() {
           </FormField>
 
           <Button type="submit" className="w-full" disabled={isSubmitting || login.isPending}>
-            {login.isPending ? 'Looking up…' : 'Look up meter'}
+            {login.isPending ? 'Looking up…' : 'Continue'}
           </Button>
         </form>
-
-        <Separator className="my-4" />
-        <p className="text-center text-xs text-muted-foreground">
-          Staff sign in is on the operator login page.
-        </p>
       </CardContent>
     </Card>
   )

@@ -8,6 +8,7 @@ import {
   Menu,
   Receipt,
   User,
+  UserRound,
   Wallet,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -36,6 +37,7 @@ const NAV = [
   { to: '/payments', label: 'Payments', icon: CreditCard },
   { to: '/payment-accounts', label: 'Payment accounts', icon: Wallet },
   { to: '/notifications', label: 'Notifications', icon: Receipt },
+  { to: '/member/login', label: 'Member portal', icon: UserRound },
 ] as const
 
 function signOut() {

@@ -10,9 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as MemberLoginRouteImport } from './routes/member-login'
 import { Route as appLayoutRouteImport } from './routes/(app)/_layout'
 import { Route as authLayoutRouteImport } from './routes/(auth)/_layout'
+import { Route as MemberLayoutRouteImport } from './routes/member/_layout'
+import { Route as MemberLoginRouteImport } from './routes/member/login'
 import { Route as appLayoutBillsRouteImport } from './routes/(app)/_layout/bills'
 import { Route as appLayoutDashboardRouteImport } from './routes/(app)/_layout/dashboard'
 import { Route as appLayoutNotificationsRouteImport } from './routes/(app)/_layout/notifications'
@@ -21,6 +22,8 @@ import { Route as appLayoutProfileRouteImport } from './routes/(app)/_layout/pro
 import { Route as appLayoutReadingsRouteImport } from './routes/(app)/_layout/readings'
 import { Route as authLayoutLoginRouteImport } from './routes/(auth)/_layout/login'
 import { Route as authLayoutRegisterRouteImport } from './routes/(auth)/_layout/register'
+import { Route as MemberLayoutIndexRouteImport } from './routes/member/_layout/index'
+import { Route as MemberLayoutBillsRouteImport } from './routes/member/_layout/bills'
 import { Route as appLayoutMetersIndexRouteImport } from './routes/(app)/_layout/meters/index'
 import { Route as appLayoutMetersIdRouteImport } from './routes/(app)/_layout/meters/$id'
 import { Route as appLayoutPaymentsIndexRouteImport } from './routes/(app)/_layout/payments/index'
@@ -30,17 +33,22 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MemberLoginRoute = MemberLoginRouteImport.update({
-  id: '/member-login',
-  path: '/member-login',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const appLayoutRoute = appLayoutRouteImport.update({
   id: '/(app)/_layout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const authLayoutRoute = authLayoutRouteImport.update({
   id: '/(auth)/_layout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemberLayoutRoute = MemberLayoutRouteImport.update({
+  id: '/member/_layout',
+  path: '/member',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemberLoginRoute = MemberLoginRouteImport.update({
+  id: '/member/login',
+  path: '/member/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const appLayoutBillsRoute = appLayoutBillsRouteImport.update({
@@ -84,6 +92,16 @@ const authLayoutRegisterRoute = authLayoutRegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => authLayoutRoute,
 } as any)
+const MemberLayoutIndexRoute = MemberLayoutIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => MemberLayoutRoute,
+} as any)
+const MemberLayoutBillsRoute = MemberLayoutBillsRouteImport.update({
+  id: '/bills',
+  path: '/bills',
+  getParentRoute: () => MemberLayoutRoute,
+} as any)
 const appLayoutMetersIndexRoute = appLayoutMetersIndexRouteImport.update({
   id: '/meters/',
   path: '/meters/',
@@ -102,7 +120,8 @@ const appLayoutPaymentsIndexRoute = appLayoutPaymentsIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/member-login': typeof MemberLoginRoute
+  '/member': typeof MemberLayoutRouteWithChildren
+  '/member/login': typeof MemberLoginRoute
   '/bills': typeof appLayoutBillsRoute
   '/dashboard': typeof appLayoutDashboardRoute
   '/notifications': typeof appLayoutNotificationsRoute
@@ -111,13 +130,15 @@ export interface FileRoutesByFullPath {
   '/readings': typeof appLayoutReadingsRoute
   '/login': typeof authLayoutLoginRoute
   '/register': typeof authLayoutRegisterRoute
+  '/member/bills': typeof MemberLayoutBillsRoute
+  '/member/': typeof MemberLayoutIndexRoute
   '/meters/$id': typeof appLayoutMetersIdRoute
   '/meters/': typeof appLayoutMetersIndexRoute
   '/payments/': typeof appLayoutPaymentsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/member-login': typeof MemberLoginRoute
+  '/member/login': typeof MemberLoginRoute
   '/bills': typeof appLayoutBillsRoute
   '/dashboard': typeof appLayoutDashboardRoute
   '/notifications': typeof appLayoutNotificationsRoute
@@ -126,6 +147,8 @@ export interface FileRoutesByTo {
   '/readings': typeof appLayoutReadingsRoute
   '/login': typeof authLayoutLoginRoute
   '/register': typeof authLayoutRegisterRoute
+  '/member/bills': typeof MemberLayoutBillsRoute
+  '/member': typeof MemberLayoutIndexRoute
   '/meters/$id': typeof appLayoutMetersIdRoute
   '/meters': typeof appLayoutMetersIndexRoute
   '/payments': typeof appLayoutPaymentsIndexRoute
@@ -133,9 +156,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/member-login': typeof MemberLoginRoute
   '/(app)/_layout': typeof appLayoutRouteWithChildren
   '/(auth)/_layout': typeof authLayoutRouteWithChildren
+  '/member/_layout': typeof MemberLayoutRouteWithChildren
+  '/member/login': typeof MemberLoginRoute
   '/(app)/_layout/bills': typeof appLayoutBillsRoute
   '/(app)/_layout/dashboard': typeof appLayoutDashboardRoute
   '/(app)/_layout/notifications': typeof appLayoutNotificationsRoute
@@ -144,6 +168,8 @@ export interface FileRoutesById {
   '/(app)/_layout/readings': typeof appLayoutReadingsRoute
   '/(auth)/_layout/login': typeof authLayoutLoginRoute
   '/(auth)/_layout/register': typeof authLayoutRegisterRoute
+  '/member/_layout/bills': typeof MemberLayoutBillsRoute
+  '/member/_layout/': typeof MemberLayoutIndexRoute
   '/(app)/_layout/meters/$id': typeof appLayoutMetersIdRoute
   '/(app)/_layout/meters/': typeof appLayoutMetersIndexRoute
   '/(app)/_layout/payments/': typeof appLayoutPaymentsIndexRoute
@@ -152,7 +178,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/member-login'
+    | '/member'
+    | '/member/login'
     | '/bills'
     | '/dashboard'
     | '/notifications'
@@ -161,13 +188,15 @@ export interface FileRouteTypes {
     | '/readings'
     | '/login'
     | '/register'
+    | '/member/bills'
+    | '/member/'
     | '/meters/$id'
     | '/meters/'
     | '/payments/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/member-login'
+    | '/member/login'
     | '/bills'
     | '/dashboard'
     | '/notifications'
@@ -176,15 +205,18 @@ export interface FileRouteTypes {
     | '/readings'
     | '/login'
     | '/register'
+    | '/member/bills'
+    | '/member'
     | '/meters/$id'
     | '/meters'
     | '/payments'
   id:
     | '__root__'
     | '/'
-    | '/member-login'
     | '/(app)/_layout'
     | '/(auth)/_layout'
+    | '/member/_layout'
+    | '/member/login'
     | '/(app)/_layout/bills'
     | '/(app)/_layout/dashboard'
     | '/(app)/_layout/notifications'
@@ -193,6 +225,8 @@ export interface FileRouteTypes {
     | '/(app)/_layout/readings'
     | '/(auth)/_layout/login'
     | '/(auth)/_layout/register'
+    | '/member/_layout/bills'
+    | '/member/_layout/'
     | '/(app)/_layout/meters/$id'
     | '/(app)/_layout/meters/'
     | '/(app)/_layout/payments/'
@@ -200,9 +234,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  MemberLoginRoute: typeof MemberLoginRoute
   appLayoutRoute: typeof appLayoutRouteWithChildren
   authLayoutRoute: typeof authLayoutRouteWithChildren
+  MemberLayoutRoute: typeof MemberLayoutRouteWithChildren
+  MemberLoginRoute: typeof MemberLoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,13 +247,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/member-login': {
-      id: '/member-login'
-      path: '/member-login'
-      fullPath: '/member-login'
-      preLoaderRoute: typeof MemberLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(app)/_layout': {
@@ -233,6 +261,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: ''
       preLoaderRoute: typeof authLayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/member/_layout': {
+      id: '/member/_layout'
+      path: '/member'
+      fullPath: '/member'
+      preLoaderRoute: typeof MemberLayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/member/login': {
+      id: '/member/login'
+      path: '/member/login'
+      fullPath: '/member/login'
+      preLoaderRoute: typeof MemberLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(app)/_layout/bills': {
@@ -290,6 +332,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/register'
       preLoaderRoute: typeof authLayoutRegisterRouteImport
       parentRoute: typeof authLayoutRoute
+    }
+    '/member/_layout/': {
+      id: '/member/_layout/'
+      path: '/'
+      fullPath: '/member/'
+      preLoaderRoute: typeof MemberLayoutIndexRouteImport
+      parentRoute: typeof MemberLayoutRoute
+    }
+    '/member/_layout/bills': {
+      id: '/member/_layout/bills'
+      path: '/bills'
+      fullPath: '/member/bills'
+      preLoaderRoute: typeof MemberLayoutBillsRouteImport
+      parentRoute: typeof MemberLayoutRoute
     }
     '/(app)/_layout/meters/': {
       id: '/(app)/_layout/meters/'
@@ -357,11 +413,26 @@ const authLayoutRouteWithChildren = authLayoutRoute._addFileChildren(
   authLayoutRouteChildren,
 )
 
+interface MemberLayoutRouteChildren {
+  MemberLayoutBillsRoute: typeof MemberLayoutBillsRoute
+  MemberLayoutIndexRoute: typeof MemberLayoutIndexRoute
+}
+
+const MemberLayoutRouteChildren: MemberLayoutRouteChildren = {
+  MemberLayoutBillsRoute: MemberLayoutBillsRoute,
+  MemberLayoutIndexRoute: MemberLayoutIndexRoute,
+}
+
+const MemberLayoutRouteWithChildren = MemberLayoutRoute._addFileChildren(
+  MemberLayoutRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  MemberLoginRoute: MemberLoginRoute,
   appLayoutRoute: appLayoutRouteWithChildren,
   authLayoutRoute: authLayoutRouteWithChildren,
+  MemberLayoutRoute: MemberLayoutRouteWithChildren,
+  MemberLoginRoute: MemberLoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
