@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router'
 import { LogOut, UserRound } from 'lucide-react'
 
 import { getMemberMeter, clearMemberMeter } from '@/features/member/session'
+import { NotificationBell } from '@/components/notification-bell'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
@@ -33,6 +34,8 @@ function MemberShell() {
             <Button asChild size="sm" variant="outline">
               <Link to="/member/bills">My bills</Link>
             </Button>
+            {/* Only this member's notifications reach the inbox. */}
+            <NotificationBell meterId={member?.id} />
             <Button
               size="sm"
               variant="ghost"

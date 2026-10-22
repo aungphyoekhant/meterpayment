@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
 import { Bell, Radio } from 'lucide-react'
 
+import { useNotifications } from '@/features/notifications/use-notifications'
 import { Button } from '@/components/ui/button'
 import {
   Popover,
@@ -8,50 +8,23 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { ScrollArea } from '@/components/ui/scroll-area'
-
-interface LiveNotification {
-  id: number
-  title: string
-  message: string
-  createdAt?: string
-}
+import { Badge } from '@/components/ui/badge'
 
 /**
- * Subscribes to the backend SSE stream (GET /notifications/events).
- * EventSource cannot send an Authorization header, which is why the
- * endpoint is @Public() on the backend.
+ * The notification inbox. Pass `meterId` to show one meter's notifications,
+ * omit it to show all of them.
  */
-export function NotificationBell() {
-  const [items, setItems] = useState<LiveNotification[]>([])
-  const [connected, setConnected] = useState(false)
-
-  useEffect(() => {
-    const base = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000'
-    const source = new EventSource(`${base}/notifications/events`)
-
-    source.onopen = () => setConnected(true)
-    source.onerror = () => setConnected(false)
-    source.onmessage = (event) => {
-      try {
-        const payload = JSON.parse(event.data) as LiveNotification
-        setItems((current) => [payload, ...current].slice(0, 20))
-      } catch {
-        // Ignore frames that are not JSON notifications.
-      }
-    }
-
-    return () => source.close()
-  }, [])
+export function NotificationBell({ meterId }: { meterId?: number }) {
+  const { items, unread } = useNotifications(meterId)
 
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="Notifications" className="relative">
           <Bell className="h-4 w-4" />
-          {items.length > 0 ? (
-            <span className="absolute right-1 top-1 flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+          {unread > 0 ? (
+            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-medium text-primary-foreground">
+              {unread > 9 ? '9+' : unread}
             </span>
           ) : null}
         </Button>
@@ -60,8 +33,8 @@ export function NotificationBell() {
         <div className="flex items-center justify-between border-b px-4 py-2">
           <p className="text-sm font-medium">Notifications</p>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Radio className={connected ? 'h-3 w-3 text-primary' : 'h-3 w-3'} />
-            {connected ? 'Live' : 'Offline'}
+            <Radio className="h-3 w-3 text-primary" />
+            Live
           </span>
         </div>
         <ScrollArea className="max-h-72">
@@ -71,10 +44,18 @@ export function NotificationBell() {
             </p>
           ) : (
             <ul className="divide-y">
-              {items.map((item, index) => (
-                <li key={`${item.id}-${index}`} className="px-4 py-3">
-                  <p className="text-sm font-medium">{item.title}</p>
+              {items.map((item) => (
+                <li key={item.id} className="px-4 py-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-medium">{item.title}</p>
+                    {!item.isRead ? (
+                      <Badge className="shrink-0 text-[10px]">New</Badge>
+                    ) : null}
+                  </div>
                   <p className="text-xs text-muted-foreground">{item.message}</p>
+                  <p className="mt-1 text-[10px] text-muted-foreground">
+                    {new Date(item.createdAt).toLocaleString()}
+                  </p>
                 </li>
               ))}
             </ul>

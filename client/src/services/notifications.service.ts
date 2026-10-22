@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { NotificationResponse } from '@/types'
+import type { ApiEnvelope, Notification, NotificationResponse } from '@/types'
 
 export interface SendNotificationInput {
   meterId: number
@@ -10,4 +10,10 @@ export interface SendNotificationInput {
 export const notificationsService = {
   send: (input: SendNotificationInput) =>
     api.post<NotificationResponse>('/notifications/send', input),
+
+  /** The notifications of one meter, or all of them when no meter is given. */
+  list: (meterId?: number) =>
+    api.get<ApiEnvelope<Notification[]>>('/notifications', {
+      params: meterId ? { meterId } : undefined,
+    }),
 }
