@@ -20,7 +20,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationModule } from './modules/notification/notification.module';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
-import { RedisModule } from './redis/redis.module';
+import { RedisModule } from './modules/redis/redis.module';
 
 @Module({
   imports: [

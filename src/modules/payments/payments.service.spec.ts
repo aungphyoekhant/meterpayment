@@ -4,6 +4,8 @@ import { PrismaService } from 'src/common/prisma/prisma.service';
 import { PaymentsService } from './payments.service';
 import { S3Service } from '../s3/s3.service';
 import { NotificationService } from '../notification/notification.service';
+import { RedisService } from 'src/modules/redis/redis.service';
+import { RateLimiterService } from 'src/modules/redis/rate-limiter.service';
 
 // @nestjs/config v12 is ESM-only; Jest's registry cannot load it.
 jest.mock('@nestjs/config', () => ({
@@ -14,6 +16,9 @@ jest.mock('uuid', () => ({ v4: () => 'test-uuid' }));
 
 describe('PaymentsService', () => {
   let service: PaymentsService;
+  let acquireLock: jest.Mock;
+  let releaseLock: jest.Mock;
+  let consume: jest.Mock;
   let billFindUnique: jest.Mock;
   let paymentFindUnique: jest.Mock;
   let paymentCreate: jest.Mock;
@@ -34,6 +39,14 @@ describe('PaymentsService', () => {
     paymentCreate = jest.fn();
     paymentUpdate = jest.fn();
     billUpdate = jest.fn();
+    acquireLock = jest.fn().mockResolvedValue('test-token');
+    releaseLock = jest.fn().mockResolvedValue(undefined);
+    consume = jest.fn().mockResolvedValue({
+      allowed: true,
+      limit: 5,
+      remaining: 4,
+      retryAfterSeconds: 60,
+    });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -65,6 +78,19 @@ describe('PaymentsService', () => {
           provide: NotificationService,
           useValue: { createNotification: jest.fn() },
         },
+        {
+          provide: RedisService,
+          useValue: {
+            acquireLock,
+            releaseLock,
+            delete: jest.fn().mockResolvedValue(undefined),
+            deleteByPrefix: jest.fn().mockResolvedValue(undefined),
+          },
+        },
+        {
+          provide: RateLimiterService,
+          useValue: { consume },
+        },
       ],
     }).compile();
 
@@ -72,7 +98,11 @@ describe('PaymentsService', () => {
   });
 
   describe('createPayment', () => {
-    const dto = { billId: 1, paymentMethod: 'CASH' as const, receiptNumber: 'R-1' };
+    const dto = {
+      billId: 1,
+      paymentMethod: 'CASH' as const,
+      receiptNumber: 'R-1',
+    };
     const file = { originalname: 'r.png' } as Express.Multer.File;
 
     it('rejects a bill that does not exist', async () => {
@@ -109,6 +139,41 @@ describe('PaymentsService', () => {
       await expect(
         service.createPayment(dto, undefined as unknown as Express.Multer.File),
       ).rejects.toThrow();
+    });
+
+    it('rejects a second request while the bill lock is held', async () => {
+      acquireLock.mockResolvedValue(null);
+
+      await expect(service.createPayment(dto, file)).rejects.toThrow(
+        'already has a payment in progress',
+      );
+      expect(paymentCreate).not.toHaveBeenCalled();
+    });
+
+    it('rejects once the bill exceeds its attempt budget', async () => {
+      consume.mockResolvedValue({
+        allowed: false,
+        limit: 5,
+        remaining: 0,
+        retryAfterSeconds: 42,
+      });
+
+      await expect(service.createPayment(dto, file)).rejects.toMatchObject({
+        status: 429,
+      });
+      expect(acquireLock).not.toHaveBeenCalled();
+    });
+
+    it('releases the lock when the bill check fails', async () => {
+      billFindUnique.mockResolvedValue(null);
+
+      await expect(service.createPayment(dto, file)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      expect(releaseLock).toHaveBeenCalledWith(
+        expect.any(String),
+        'test-token',
+      );
     });
   });
 

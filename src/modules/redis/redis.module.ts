@@ -2,9 +2,10 @@ import { Module, Global } from '@nestjs/common';
 import Redis from 'ioredis';
 import { REDIS_CLIENT } from './redis.constants';
 import { RedisService } from './redis.service';
+import { RateLimiterService } from './rate-limiter.service';
 
 // Global: importing this once in AppModule is enough. Feature modules inject
-// RedisService directly and must not import RedisModule themselves.
+// RedisService or RateLimiterService directly and must not import RedisModule.
 @Global()
 @Module({
   providers: [
@@ -20,7 +21,8 @@ import { RedisService } from './redis.service';
       },
     },
     RedisService,
+    RateLimiterService,
   ],
-  exports: [REDIS_CLIENT, RedisService],
+  exports: [REDIS_CLIENT, RedisService, RateLimiterService],
 })
 export class RedisModule {}

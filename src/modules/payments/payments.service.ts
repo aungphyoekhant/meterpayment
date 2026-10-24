@@ -1,8 +1,12 @@
 import {
   Injectable,
   BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
   InternalServerErrorException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/common/prisma/prisma.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
@@ -11,6 +15,12 @@ import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { paginate } from 'src/common/utils/paginate.util';
 import { BillStatus, PaymentStatus } from 'generated/prisma/enums';
 import { NotificationService } from '../notification/notification.service';
+import { PAYMENT_LOCK_TTL_SECONDS } from 'src/modules/redis/redis.constants';
+import { RedisKeys } from 'src/modules/redis/redis.keys';
+import { RedisService } from 'src/modules/redis/redis.service';
+import { RateLimiterService } from 'src/modules/redis/rate-limiter.service';
+
+const PAYMENT_ATTEMPTS_PER_MINUTE = 5;
 
 @Injectable()
 export class PaymentsService {
@@ -18,60 +28,98 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly s3Service: S3Service,
     private readonly notificationService: NotificationService,
+    private readonly redis: RedisService,
+    private readonly rateLimiter: RateLimiterService,
   ) {}
 
   async createPayment(dto: CreatePaymentDto, file: Express.Multer.File) {
-    let imageKey: string | null = null;
-
-    if (file) {
-      imageKey = await this.s3Service.uploadFile(file, 'payments');
-    }
-
-    if (!imageKey) {
-      throw new InternalServerErrorException('Failed to upload file to S3');
-    }
-
-    console.log('Image Key After Upload:', imageKey);
-
-    if (imageKey) {
-      const url = await this.s3Service.getPresignedUrl(imageKey);
-      console.log('URL:', url);
-    }
-
-    const bill = await this.prisma.bill.findUnique({
-      where: { id: dto.billId },
-      include: { payments: true },
-    });
-
-    if (!bill) {
-      throw new NotFoundException('Bill not found');
-    }
-
-    // One live payment per bill: the amount is always the full bill amount,
-    // so a second payment would charge the member twice. A rejected payment
-    // does not count, the member can pay again.
-    const livePayments = bill.payments.filter(
-      (payment) => payment.status !== PaymentStatus.REJECTED,
+    const rate = await this.rateLimiter.consume(
+      'payments',
+      dto.billId,
+      PAYMENT_ATTEMPTS_PER_MINUTE,
+      60,
     );
 
-    if (livePayments.length > 0) {
-      throw new BadRequestException('This bill already has a payment');
+    if (!rate.allowed) {
+      throw new HttpException(
+        'Too many payment attempts for this bill',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
-    const [payment] = await this.prisma.$transaction([
-      this.prisma.payment.create({
-        data: {
-          billId: dto.billId,
-          amount: bill.amount,
-          paymentMethod: dto.paymentMethod,
-          receiptNumber: dto.receiptNumber,
-          transactionImage: imageKey,
-          status: 'PENDING',
-        },
-      }),
-    ]);
+    // Two requests for the same bill must not both pass the checks below.
+    // A lock is the only guard that holds across processes.
+    const lockKey = RedisKeys.paymentLock(dto.billId);
+    let lockToken: string | null;
 
-    return payment;
+    try {
+      lockToken = await this.redis.acquireLock(
+        lockKey,
+        PAYMENT_LOCK_TTL_SECONDS,
+      );
+    } catch {
+      // No lock means no guarantee against a double charge. Refuse the write.
+      throw new ServiceUnavailableException(
+        'Payment service is temporarily unavailable',
+      );
+    }
+
+    if (!lockToken) {
+      throw new ConflictException(
+        'This bill already has a payment in progress',
+      );
+    }
+
+    try {
+      let imageKey: string | null = null;
+
+      if (file) {
+        imageKey = await this.s3Service.uploadFile(file, 'payments');
+      }
+
+      if (!imageKey) {
+        throw new InternalServerErrorException('Failed to upload file to S3');
+      }
+
+      const bill = await this.prisma.bill.findUnique({
+        where: { id: dto.billId },
+        include: { payments: true },
+      });
+
+      if (!bill) {
+        throw new NotFoundException('Bill not found');
+      }
+
+      // One live payment per bill: the amount is always the full bill amount,
+      // so a second payment would charge the member twice. A rejected payment
+      // does not count, the member can pay again.
+      const livePayments = bill.payments.filter(
+        (payment) => payment.status !== PaymentStatus.REJECTED,
+      );
+
+      if (livePayments.length > 0) {
+        throw new BadRequestException('This bill already has a payment');
+      }
+
+      const [payment] = await this.prisma.$transaction([
+        this.prisma.payment.create({
+          data: {
+            billId: dto.billId,
+            amount: bill.amount,
+            paymentMethod: dto.paymentMethod,
+            receiptNumber: dto.receiptNumber,
+            transactionImage: imageKey,
+            status: 'PENDING',
+          },
+        }),
+      ]);
+
+      await this.clearPaymentCaches(bill.id, bill.meterId);
+
+      return payment;
+    } finally {
+      await this.redis.releaseLock(lockKey, lockToken);
+    }
   }
 
   async getPayments(dto: PaginationDto) {
@@ -170,6 +218,8 @@ export class PaymentsService {
       }),
     ]);
 
+    await this.clearPaymentCaches(payment.bill.id, payment.bill.meterId);
+
     await this.notificationService.createNotification({
       meterId: payment.bill.meterId,
       title: 'ငွေပေးချေမှု အတည်ပြုပြီးပါပြီ',
@@ -177,5 +227,16 @@ export class PaymentsService {
     });
 
     return updatePayment;
+  }
+
+  private async clearPaymentCaches(billId: number, meterId: number) {
+    // The bill list embeds payments; the bill and meter carry the status.
+    await Promise.all([
+      this.redis.deleteByPrefix(RedisKeys.bills.listPrefix),
+      this.redis.delete(
+        RedisKeys.bills.byId(billId),
+        RedisKeys.meters.byId(meterId),
+      ),
+    ]);
   }
 }

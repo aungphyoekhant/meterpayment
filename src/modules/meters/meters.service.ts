@@ -4,8 +4,10 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/common/prisma/prisma.service';
-import { RedisKeys } from 'src/redis/redis.keys';
-import { RedisService } from 'src/redis/redis.service';
+import { Prisma } from 'generated/prisma/client';
+import { CACHE_TTL } from 'src/modules/redis/redis.constants';
+import { RedisKeys } from 'src/modules/redis/redis.keys';
+import { RedisService } from 'src/modules/redis/redis.service';
 import { CreateMeterDto } from './dto/create-meter.dto';
 import { UpdateMeterDto } from './dto/update-meter.dto';
 import { MemberLoginDto } from './dto/member-login.dto';
@@ -17,9 +19,11 @@ import * as XLSX from 'xlsx';
 import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 
-const METERS_LIST_TTL_SECONDS = 300;
 type MeterListPage = Awaited<ReturnType<typeof paginate>>;
 type MeterListResponse = MeterListPage & { source: 'redis_cache' | 'database' };
+type MeterDetail = Prisma.MeterGetPayload<{
+  include: { readings: true; bills: true };
+}>;
 
 @Injectable()
 export class MetersService {
@@ -29,8 +33,8 @@ export class MetersService {
   ) {}
 
   private async clearMetersCache() {
-    // Awaited so the list is not served from cache right after a meter changed.
-    await this.redis.deleteByPrefix(RedisKeys.meters.activeListPrefix);
+    // Awaited so no cached meter is served right after one changed.
+    await this.redis.deleteByPrefix(RedisKeys.meters.allPrefix);
   }
 
   async createMeter(
@@ -78,12 +82,18 @@ export class MetersService {
       orderBy: { createdAt: 'desc' },
     });
 
-    await this.redis.set(cacheKey, result, METERS_LIST_TTL_SECONDS);
+    await this.redis.set(cacheKey, result, CACHE_TTL.list);
 
     return { source: 'database', ...result };
   }
 
   async getMeter(id: number) {
+    const cacheKey = RedisKeys.meters.byId(id);
+    const cached = await this.redis.get<MeterDetail>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const meter = await this.prisma.meter.findUnique({
       where: { id: id },
       include: {
@@ -91,6 +101,10 @@ export class MetersService {
         bills: true,
       },
     });
+
+    if (meter) {
+      await this.redis.set(cacheKey, meter, CACHE_TTL.entity);
+    }
 
     return meter;
   }

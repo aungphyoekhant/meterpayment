@@ -82,8 +82,8 @@ src/
 │   ├── payments/            # payment records
 │   ├── payment-account/     # merchant accounts per payment method
 │   ├── notification/        # notifications + Socket.IO gateway
+│   ├── redis/               # global RedisService, RateLimiterService, key registry
 │   └── s3/                  # SeaweedFS (S3-compatible) upload/download
-├── redis/                   # global RedisService + key registry (inject, never import)
 └── types/                   # ambient type declarations
 prisma/schema/                # multi-file schema: one .prisma per domain
 generated/prisma/           # generated client (do not edit)
