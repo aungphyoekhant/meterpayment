@@ -83,7 +83,7 @@ src/
 │   ├── payment-account/     # merchant accounts per payment method
 │   ├── notification/        # notifications + Socket.IO gateway
 │   └── s3/                  # SeaweedFS (S3-compatible) upload/download
-├── redis/                   # redis module
+├── redis/                   # global RedisService + key registry (inject, never import)
 └── types/                   # ambient type declarations
 prisma/schema/                # multi-file schema: one .prisma per domain
 generated/prisma/           # generated client (do not edit)
@@ -119,7 +119,7 @@ HTTP request
 - **Controllers never touch Prisma.** No `prisma` import in a controller.
 - **Services never import `Request`/`Response` from express**, except where raw file streaming is explicitly required (e.g. `exportMetersToExcel`).
 - **DTOs never contain Prisma types** in a request body; define separate request/response DTOs so the API contract does not leak the schema.
-- **No cross-module service imports without importing that module** into your own module's `imports` array.
+- **No cross-module service imports without importing that module** into your own module's `imports` array. The one exception is a `@Global()` module (`RedisModule`): import it once in `AppModule`, then inject its exported services anywhere without importing it again.
 - **No circular dependencies.** If two modules need each other, extract the shared piece into `common/` or a third module.
 
 ---

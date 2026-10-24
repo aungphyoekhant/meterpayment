@@ -1,8 +1,10 @@
 import { Module, Global } from '@nestjs/common';
 import Redis from 'ioredis';
+import { REDIS_CLIENT } from './redis.constants';
+import { RedisService } from './redis.service';
 
-export const REDIS_CLIENT = 'REDIS_CLIENT';
-
+// Global: importing this once in AppModule is enough. Feature modules inject
+// RedisService directly and must not import RedisModule themselves.
 @Global()
 @Module({
   providers: [
@@ -17,7 +19,8 @@ export const REDIS_CLIENT = 'REDIS_CLIENT';
         });
       },
     },
+    RedisService,
   ],
-  exports: [REDIS_CLIENT],
+  exports: [REDIS_CLIENT, RedisService],
 })
 export class RedisModule {}

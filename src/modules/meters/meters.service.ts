@@ -2,12 +2,11 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
-  Inject,
 } from '@nestjs/common';
 import { PrismaService } from 'src/common/prisma/prisma.service';
+import { RedisKeys } from 'src/redis/redis.keys';
+import { RedisService } from 'src/redis/redis.service';
 import { CreateMeterDto } from './dto/create-meter.dto';
-import { REDIS_CLIENT } from '../../redis/redis.module';
-import Redis from 'ioredis';
 import { UpdateMeterDto } from './dto/update-meter.dto';
 import { MemberLoginDto } from './dto/member-login.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
@@ -18,30 +17,20 @@ import * as XLSX from 'xlsx';
 import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 
+const METERS_LIST_TTL_SECONDS = 300;
+type MeterListPage = Awaited<ReturnType<typeof paginate>>;
+type MeterListResponse = MeterListPage & { source: 'redis_cache' | 'database' };
+
 @Injectable()
 export class MetersService {
   constructor(
-    @Inject(REDIS_CLIENT) private readonly redis: Redis,
+    private readonly redis: RedisService,
     private readonly prisma: PrismaService,
   ) {}
 
   private async clearMetersCache() {
-    // The scan is awaited: the list must not be served from the cache right
-    // after a meter changed.
-    let cursor = '0';
-    do {
-      const [next, keys] = await this.redis.scan(
-        cursor,
-        'MATCH',
-        'meters:active:*',
-        'COUNT',
-        100,
-      );
-      cursor = next;
-      if (keys.length > 0) {
-        await this.redis.del(...keys);
-      }
-    } while (cursor !== '0');
+    // Awaited so the list is not served from cache right after a meter changed.
+    await this.redis.deleteByPrefix(RedisKeys.meters.activeListPrefix);
   }
 
   async createMeter(
@@ -68,33 +57,28 @@ export class MetersService {
     }
   }
 
-  async getMeters(dto: PaginationDto) {
+  async getMeters(dto: PaginationDto): Promise<MeterListResponse> {
     const { page = 1, limit = 10, search = '' } = dto;
-    const cacheKey = `meters:active:page:${page}:limit:${limit}:search:${search}`;
+    const cacheKey = RedisKeys.meters.activeList({
+      page,
+      limit,
+      search,
+      searchField: dto.searchField,
+      sortBy: dto.sortBy,
+      sortOrder: dto.sortOrder,
+    });
 
-    // 1. Redis Cache ကို Try-Catch နဲ့ ယူမယ် (Fail Safe)
-    try {
-      const cachedData = await this.redis.get(cacheKey);
-      if (cachedData) {
-        return { source: 'redis_cache', ...JSON.parse(cachedData) };
-      }
-    } catch (error) {
-      // Redis ဒေါင်းနေရင် Log ပဲ ရိုက်ထားပြီး DB ဆီ ဆက်သွားမယ်
-      console.error('Redis Error:', error);
+    const cached = await this.redis.get<MeterListPage>(cacheKey);
+    if (cached) {
+      return { source: 'redis_cache', ...cached };
     }
 
-    // 2. Fallback to Database
     const result = await paginate(this.prisma.meter, dto, {
       where: { status: 'ACTIVE' },
       orderBy: { createdAt: 'desc' },
     });
 
-    // 3. Cache ထဲ ပြန်ထည့်တဲ့အခါမှာလည်း Try-Catch ထည့်ထားမယ်
-    try {
-      await this.redis.set(cacheKey, JSON.stringify(result), 'EX', 300);
-    } catch (error) {
-      console.error('Redis Set Error:', error);
-    }
+    await this.redis.set(cacheKey, result, METERS_LIST_TTL_SECONDS);
 
     return { source: 'database', ...result };
   }
