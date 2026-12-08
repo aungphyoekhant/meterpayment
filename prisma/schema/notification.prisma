@@ -1,11 +1,16 @@
 model Notification {
   id        Int      @id @default(autoincrement())
-  meterId   Int      
+  meterId   Int
   meter     Meter    @relation(fields: [meterId], references: [id], onDelete: Cascade)
   title     String
   message   String
   isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
 
   @@index([meterId])
+  @@index([isRead])
+  @@index([createdAt])
+  @@index([deletedAt])
 }

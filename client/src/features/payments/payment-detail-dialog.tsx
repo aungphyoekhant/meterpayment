@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RecordDetails } from '@/components/record-details'
 import { paymentsService } from '@/services/payments.service'
+import { fileUrl } from '@/lib/files'
 
 export function PaymentDetailDialog({
   id,
@@ -54,7 +55,13 @@ export function PaymentDetailDialog({
               },
               {
                 label: 'Transaction image',
-                value: payment.transactionImage ?? '—',
+                value: payment.transactionImage ? (
+                  <img
+                    src={fileUrl(payment.transactionImage)}
+                    alt="Payment transaction receipt"
+                    className="h-28 w-28 rounded-lg object-cover shadow-sm"
+                  />
+                ) : '—',
               },
               { label: 'Created', value: new Date(payment.createdAt).toLocaleString() },
             ]}

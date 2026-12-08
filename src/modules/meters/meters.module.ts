@@ -5,11 +5,8 @@ import { PrismaModule } from 'src/common/prisma/prisma.module';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports : [
-    PrismaModule,
-    AuthModule,
-  ],
+  imports: [PrismaModule, AuthModule],
   controllers: [MetersController],
-  providers: [MetersService]
+  providers: [MetersService],
 })
 export class MetersModule {}

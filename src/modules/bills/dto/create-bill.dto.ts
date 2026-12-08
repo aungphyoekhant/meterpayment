@@ -1,6 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDate, IsInt, IsNotEmpty, IsNumber } from 'class-validator';
+import {
+  IsDate,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsPositive,
+} from 'class-validator';
 
 export class CreateBillDto {
   @ApiProperty({
@@ -24,7 +30,8 @@ export class CreateBillDto {
     type: 'number',
     example: 1.5,
   })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @IsPositive()
   unitPrice!: number;
 
   @ApiProperty({

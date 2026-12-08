@@ -9,14 +9,10 @@ import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { ConfirmDialog } from '@/components/confirm-dialog'
 import { EmptyState } from '@/components/empty-state'
 import { StatusBadge } from '@/components/status-badge'
-import { MeterCreateDialog } from './meter-form'
-import { EditMeterDialog } from './meter-edit-dialog'
 import { MeterImportExport } from './meter-import-export'
 import type { Meter } from '@/types'
 
 export function MeterList() {
-  const [createOpen, setCreateOpen] = useState(false)
-  const [editingMeter, setEditingMeter] = useState<Meter | null>(null)
   const [deletingMeter, setDeletingMeter] = useState<Meter | null>(null)
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -84,8 +80,10 @@ export function MeterList() {
               Bills
             </Link>
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setEditingMeter(meter)}>
+          <Button size="sm" variant="outline" asChild>
+            <Link to="/meters/$id/edit" params={{ id: String(meter.id) }}>
             Edit
+            </Link>
           </Button>
           <Button size="sm" variant="destructive" onClick={() => setDeletingMeter(meter)}>
             Delete
@@ -109,7 +107,7 @@ export function MeterList() {
         toolbar={
           <>
             <MeterImportExport />
-            <Button onClick={() => setCreateOpen(true)}>Create meter</Button>
+            <Button asChild><Link to="/meters/new">Create meter</Link></Button>
           </>
         }
         empty={
@@ -117,23 +115,11 @@ export function MeterList() {
             title="No meters yet"
             description="Create a meter or import a spreadsheet to start recording readings."
             action={
-              <Button onClick={() => setCreateOpen(true)}>Create meter</Button>
+              <Button asChild><Link to="/meters/new">Create meter</Link></Button>
             }
           />
         }
       />
-
-      <MeterCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
-
-      {editingMeter ? (
-        <EditMeterDialog
-          meter={editingMeter}
-          open={!!editingMeter}
-          onOpenChange={(open) => {
-            if (!open) setEditingMeter(null)
-          }}
-        />
-      ) : null}
 
       <ConfirmDialog
         open={!!deletingMeter}

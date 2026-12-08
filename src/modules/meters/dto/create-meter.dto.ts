@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEnum, IsOptional, IsString, ValidateIf } from 'class-validator';
+import { BillingType } from 'generated/prisma/enums';
 
 export class CreateMeterDto {
   @ApiProperty({
@@ -36,4 +37,9 @@ export class CreateMeterDto {
   @IsString()
   @IsOptional()
   address?: string;
+
+  @ApiPropertyOptional({ enum: BillingType, default: BillingType.POSTPAID })
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsEnum(BillingType)
+  billingType?: BillingType;
 }

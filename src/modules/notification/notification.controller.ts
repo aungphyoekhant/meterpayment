@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse } from '@nestjs/swagger';
 import { NotificationService } from './notification.service';
+import { CurrentUser } from '../auth/decorators/get-user.decorator';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Role } from 'generated/prisma/enums';
@@ -30,7 +31,7 @@ export class NotificationController {
 
   @Get()
   @UseGuards(RolesGuard)
-  @Roles(Role.OWNER)
+  @Roles(Role.OWNER, Role.MEMBER)
   @ApiOkResponse({
     description: 'Notifications for one meter, or all of them',
     content: {
@@ -47,7 +48,16 @@ export class NotificationController {
       },
     },
   })
-  getNotificationList(@Query('meterId') meterId?: string) {
+  getNotificationList(
+    @CurrentUser('role') role: Role,
+    @CurrentUser('meterId') memberMeterId: number | undefined,
+    @Query('meterId') meterId?: string,
+  ) {
+    if (role === Role.MEMBER) {
+      return memberMeterId === undefined
+        ? []
+        : this.notificationService.listNotifications(memberMeterId);
+    }
     return this.notificationService.listNotifications(
       meterId ? Number(meterId) : undefined,
     );

@@ -2,8 +2,22 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  HttpException,
+  HttpStatus,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { PrismaService } from 'src/common/prisma/prisma.service';
+import { JwtService } from '@nestjs/jwt';
+import {
+  BillingType,
+  MeterStatus,
+  NfcCardStatus,
+  NfcCardType,
+  Role,
+  UserStatus,
+} from 'generated/prisma/enums';
+import { RateLimiterService } from '../redis/rate-limiter.service';
+import { MemberLoginResponseDto } from './dto/member-login-response.dto';
 import { Prisma } from 'generated/prisma/client';
 import { CACHE_TTL } from 'src/modules/redis/redis.constants';
 import { RedisKeys } from 'src/modules/redis/redis.keys';
@@ -11,6 +25,7 @@ import { RedisService } from 'src/modules/redis/redis.service';
 import { CreateMeterDto } from './dto/create-meter.dto';
 import { UpdateMeterDto } from './dto/update-meter.dto';
 import { MemberLoginDto } from './dto/member-login.dto';
+import { CardMemberLoginDto } from './dto/card-member-login.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { paginate } from 'src/common/utils/paginate.util';
 import { CreateMeterDataDto } from './dto/create-meter-response.dto';
@@ -30,6 +45,8 @@ export class MetersService {
   constructor(
     private readonly redis: RedisService,
     private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+    private readonly rateLimiter: RateLimiterService,
   ) {}
 
   private async clearMetersCache() {
@@ -48,13 +65,14 @@ export class MetersService {
           memberName: dto.memberName,
           phone: dto.phone,
           address: dto.address,
+          billingType: dto.billingType ?? BillingType.POSTPAID,
           userId: userId,
         },
       });
 
       await this.clearMetersCache();
 
-      return newMeter as CreateMeterDataDto;
+      return newMeter;
     } catch (error) {
       console.error('CREATE METER ERROR:', error);
       throw error;
@@ -88,14 +106,27 @@ export class MetersService {
   }
 
   async getMeter(id: number) {
+    const meter = await this.getMeterDetail(id);
+    if (!meter) return null;
+    const nfcCards = await this.prisma.nfcCard.findMany({
+      where: { meterId: id, cardType: NfcCardType.CUSTOMER, deletedAt: null },
+      select: { id: true, cardIdentifier: true, status: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    return { ...meter, nfcCards };
+  }
+
+  private async getMeterDetail(id: number) {
     const cacheKey = RedisKeys.meters.byId(id);
     const cached = await this.redis.get<MeterDetail>(cacheKey);
     if (cached) {
-      return cached;
+      // Older cache entries included the full user record.
+      const { user: _user, ...meter } = cached as MeterDetail & { user?: unknown };
+      return meter;
     }
 
-    const meter = await this.prisma.meter.findUnique({
-      where: { id: id },
+    const meter = await this.prisma.meter.findFirst({
+      where: { id: id, deletedAt: null },
       include: {
         readings: true,
         bills: true,
@@ -107,6 +138,12 @@ export class MetersService {
     }
 
     return meter;
+  }
+
+  getMemberMeter(id: number) {
+    return this.prisma.meter.findFirst({
+      where: { id, deletedAt: null, status: MeterStatus.ACTIVE },
+    });
   }
 
   async updateMeter(id: number, updateMeterDto: UpdateMeterDto) {
@@ -121,8 +158,9 @@ export class MetersService {
   }
 
   async deleteMeter(id: number) {
-    const deleteMeter = await this.prisma.meter.delete({
+    const deleteMeter = await this.prisma.meter.update({
       where: { id: id },
+      data: { deletedAt: new Date() },
     });
 
     if (!deleteMeter) {
@@ -134,11 +172,24 @@ export class MetersService {
     return deleteMeter;
   }
 
-  async memberLogin(dto: MemberLoginDto): Promise<CreateMeterDataDto> {
+  async memberLogin(
+    dto: MemberLoginDto,
+    ip: string,
+  ): Promise<MemberLoginResponseDto> {
+    const rate = await this.rateLimiter.consume('member-login', ip, 20, 60);
+    if (!rate.allowed) {
+      throw new HttpException(
+        'Too many login attempts',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
     const meter = await this.prisma.meter.findFirst({
       where: {
         meterNumber: dto.meterNumber,
         phone: dto.phone,
+        status: MeterStatus.ACTIVE,
+        deletedAt: null,
       },
     });
 
@@ -146,7 +197,62 @@ export class MetersService {
       throw new NotFoundException(`Meter with ID not found`);
     }
 
-    return meter as CreateMeterDataDto;
+    const accessToken = await this.jwt.signAsync(
+      { sub: meter.id, role: Role.MEMBER, meterId: meter.id },
+      { expiresIn: '1d' },
+    );
+    return { ...meter, accessToken };
+  }
+
+  async memberCardLogin(
+    dto: CardMemberLoginDto,
+    ip: string,
+    meterId?: number,
+  ): Promise<MemberLoginResponseDto> {
+    const rate = await this.rateLimiter.consume('member-card-login', ip, 10, 60);
+    if (!rate.allowed) {
+      throw new HttpException('Too many login attempts', HttpStatus.TOO_MANY_REQUESTS);
+    }
+
+    const card = await this.prisma.nfcCard.findFirst({
+      where: {
+        cardIdentifier: dto.cardIdentifier.trim(),
+        cardType: NfcCardType.CUSTOMER,
+        status: NfcCardStatus.ACTIVE,
+        deletedAt: null,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        meter: { deletedAt: null, status: MeterStatus.ACTIVE },
+        user: {
+          email: dto.email.trim(),
+          role: Role.MEMBER,
+          status: UserStatus.ACTIVE,
+          deletedAt: null,
+        },
+      },
+      select: {
+        id: true,
+        userId: true,
+        meter: true,
+        user: { select: { password: true } },
+      },
+    });
+    // Compare with a bcrypt hash even when no matching card/account exists.
+    const passwordHash = card?.user.password ?? '$2b$10$sv7EBYL/w7FrUp5Z256viOhm3Qsj2mF3lL5EjJASuQLV6HojFihT2';
+    const matches = await bcrypt.compare(dto.password, passwordHash);
+    if (!card?.meter || !matches || Buffer.byteLength(dto.password) > 72) {
+      const message = 'Check your card ID, email, and password, or ask the office to verify your meter link.';
+      if (meterId !== undefined) throw new BadRequestException(message);
+      throw new UnauthorizedException(message);
+    }
+    if (meterId !== undefined && card.meter.id !== meterId) {
+      throw new BadRequestException('This NFC card is linked to a different meter. Ask the office to check the card assignment.');
+    }
+
+    const accessToken = await this.jwt.signAsync(
+      { sub: card.userId, role: Role.MEMBER, meterId: card.meter.id, cardId: card.id },
+      { expiresIn: '1d' },
+    );
+    return { ...card.meter, accessToken, canPayWithNfcWallet: true };
   }
 
   async importMetersFromExcel(
@@ -173,7 +279,9 @@ export class MetersService {
         let targetUserId: number;
 
         let user = !isNaN(parsedUserId)
-          ? await this.prisma.user.findUnique({ where: { id: parsedUserId } })
+          ? await this.prisma.user.findFirst({
+              where: { id: parsedUserId, deletedAt: null },
+            })
           : null;
 
         if (!user) {
@@ -229,6 +337,7 @@ export class MetersService {
 
   async exportMetersToExcel(): Promise<Buffer> {
     const meters = await this.prisma.meter.findMany({
+      where: { deletedAt: null },
       include: {
         user: {
           select: { id: true, name: true, email: true },

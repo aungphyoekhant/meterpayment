@@ -1,18 +1,25 @@
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 
 import { useBills } from '@/features/bills/use-bills'
 import { PayBillDialog } from '@/features/bills/pay-bill-dialog'
-import { BillCreateDialog } from '@/features/bills/bill-form'
 import { BillsTable } from '@/features/bills/bills-table'
+import { BillBatchDialog } from '@/features/bills/bill-batch-dialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/empty-state'
 import type { BillListItem } from '@/types'
+import { billsService } from '@/services/bills.service'
 
 export function BillsList() {
-  const [createOpen, setCreateOpen] = useState(false)
   const [paying, setPaying] = useState<BillListItem | null>(null)
 
   const { bills, isLoading, isError, error, refetch } = useBills()
+  const billingMode = useQuery({
+    queryKey: ['bill-batch-settings'],
+    queryFn: billsService.batchSettings,
+  })
+  const allowSingleBill = billingMode.data?.data.reviewRequired === false
 
   return (
     <>
@@ -24,20 +31,25 @@ export function BillsList() {
         onPay={setPaying}
         showMeter
         toolbar={
-          <Button onClick={() => setCreateOpen(true)}>Create bill</Button>
+          <div className="flex flex-wrap gap-2">
+            {billingMode.isError && (
+              <Button variant="outline" onClick={() => void billingMode.refetch()}>
+                Retry loading billing settings
+              </Button>
+            )}
+            {billingMode.data?.data.reviewRequired && <BillBatchDialog />}
+            {allowSingleBill && (
+              <Button variant="outline" asChild><Link to="/bills/new">Create single bill</Link></Button>
+            )}
+          </div>
         }
         empty={
           <EmptyState
             title="No bills yet"
-            description="Create a bill from a reading to charge the meter holder."
-            action={
-              <Button onClick={() => setCreateOpen(true)}>Create bill</Button>
-            }
+            description="Issued bills will appear here."
           />
         }
       />
-
-      <BillCreateDialog open={createOpen} onOpenChange={setCreateOpen} />
 
       <PayBillDialog
         bill={paying}

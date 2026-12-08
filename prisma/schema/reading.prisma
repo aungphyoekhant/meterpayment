@@ -8,8 +8,14 @@ model MeterReading {
   readingDate DateTime
 
   bill Bill?
+  ledgerEntry AccountLedger?
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
 
   @@unique([meterId, readingDate])
+  @@index([meterId])
+  @@index([readingDate])
+  @@index([deletedAt])
 }

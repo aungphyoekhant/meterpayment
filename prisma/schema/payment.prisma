@@ -1,21 +1,31 @@
 model Payment {
   id               Int            @id @default(autoincrement())
-  billId           Int
-  bill             Bill           @relation(fields: [billId], references: [id], onDelete: Restrict)
+  billId           Int?
+  bill             Bill?          @relation(fields: [billId], references: [id], onDelete: Restrict)
+  meterAccountId   Int?
+  meterAccount     MeterAccount?  @relation(fields: [meterAccountId], references: [id], onDelete: Restrict)
+  idempotencyKey   String?        @unique
 
   amount           Decimal        @db.Decimal(12, 2)
-  paymentMethod    PaymentMethod  
-  
+  paymentMethod    PaymentMethod
+
   receiptNumber    String         @unique
   transactionImage String?
   status           PaymentStatus  @default(PENDING)
-  paidAt           DateTime?      
+  paidAt           DateTime?
+
+  ledgerEntry AccountLedger?
+  nfcTransaction NfcPaymentTransaction?
 
   createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt 
+  updatedAt        DateTime       @updatedAt
+  deletedAt        DateTime?
 
   @@index([billId])
+  @@index([meterAccountId])
   @@index([paidAt])
+  @@index([status])
+  @@index([deletedAt])
 }
 
 model PaymentAccount {
@@ -23,11 +33,15 @@ model PaymentAccount {
   paymentMethod PaymentMethod @unique
   accountName   String
   accountNumber String
-  qrImageKey    String        
+  qrImageKey    String
   isActive      Boolean       @default(true)
-  
+
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+
+  @@index([isActive])
+  @@index([deletedAt])
 }
 
 enum PaymentMethod {
@@ -35,6 +49,7 @@ enum PaymentMethod {
   KPAY
   WAVE
   CBPAY
+  NFC
 }
 
 enum PaymentStatus {

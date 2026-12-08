@@ -1,18 +1,21 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
+import { JwtStrategy } from '../auth/strategies/jwt.strategy';
 import { Role } from 'generated/prisma/enums';
 import {
   ALL_NOTIFICATIONS_ROOM,
   meterRoom,
   NotificationGateway,
-  userRoom,
 } from './notification.gateway';
 import { NotificationService } from './notification.service';
+
+jest.mock('@nestjs/config', () => ({ ConfigService: class ConfigService {} }));
+jest.mock('@nestjs/passport', () => ({ PassportStrategy: () => class {} }));
 
 describe('NotificationGateway', () => {
   let gateway: NotificationGateway;
   let verifyAsync: jest.Mock;
-  let resolveMeter: jest.Mock;
+  let validate: jest.Mock;
   let emit: jest.Mock;
   let to: jest.Mock;
 
@@ -26,7 +29,7 @@ describe('NotificationGateway', () => {
 
   beforeEach(async () => {
     verifyAsync = jest.fn();
-    resolveMeter = jest.fn();
+    validate = jest.fn();
     emit = jest.fn();
     to = jest.fn(() => ({ to: jest.fn(() => ({ emit })) }));
 
@@ -37,10 +40,10 @@ describe('NotificationGateway', () => {
           provide: NotificationService,
           useValue: {
             getNotification: () => ({ subscribe: jest.fn() }),
-            resolveMeter,
           },
         },
         { provide: JwtService, useValue: { verifyAsync } },
+        { provide: JwtStrategy, useValue: { validate } },
       ],
     }).compile();
 
@@ -50,7 +53,8 @@ describe('NotificationGateway', () => {
 
   describe('handleConnection', () => {
     it('joins the office room for an owner token', async () => {
-      verifyAsync.mockResolvedValue({ sub: 1, role: Role.OWNER });
+      verifyAsync.mockResolvedValue({ sub: 1 });
+      validate.mockResolvedValue({ role: Role.OWNER });
       const client = makeClient({ token: 'owner-token' });
 
       await gateway.handleConnection(client as never);
@@ -58,35 +62,22 @@ describe('NotificationGateway', () => {
       expect(client.join).toHaveBeenCalledWith(ALL_NOTIFICATIONS_ROOM);
     });
 
-    it('joins the user room for a member token', async () => {
-      verifyAsync.mockResolvedValue({ sub: 7, role: Role.MEMBER });
+    it('joins only the meter room for a meter-scoped token', async () => {
+      verifyAsync.mockResolvedValue({ sub: 42, meterId: 42 });
+      validate.mockResolvedValue({ role: Role.MEMBER, meterId: 42 });
       const client = makeClient({ token: 'member-token' });
 
       await gateway.handleConnection(client as never);
 
-      expect(client.join).toHaveBeenCalledWith(userRoom(7));
+      expect(client.join).toHaveBeenCalledWith(meterRoom(42));
     });
 
-    it('joins the meter room for a meter holder', async () => {
-      resolveMeter.mockResolvedValue({ id: 42 });
+    it('rejects raw meter credentials', async () => {
       const client = makeClient({ meterNumber: 'MT-1', phone: '099' });
 
       await gateway.handleConnection(client as never);
 
-      expect(resolveMeter).toHaveBeenCalledWith('MT-1', '099');
-      expect(client.join).toHaveBeenCalledWith(meterRoom(42));
-    });
-
-    it('rejects a meter holder whose phone does not match', async () => {
-      resolveMeter.mockResolvedValue(null);
-      const client = makeClient({ meterNumber: 'MT-1', phone: 'wrong' });
-
-      await gateway.handleConnection(client as never);
-
       expect(client.join).not.toHaveBeenCalled();
-      expect(client.emit).toHaveBeenCalledWith('auth_error', {
-        message: 'Unknown meter',
-      });
       expect(client.disconnect).toHaveBeenCalled();
     });
 
@@ -115,7 +106,10 @@ describe('NotificationGateway', () => {
       gateway.sendNotificationToMeter(42, { id: 1, title: 'Bill' });
 
       expect(to).toHaveBeenCalledWith(meterRoom(42));
-      expect(emit).toHaveBeenCalledWith('notification', { id: 1, title: 'Bill' });
+      expect(emit).toHaveBeenCalledWith('notification', {
+        id: 1,
+        title: 'Bill',
+      });
     });
   });
 });

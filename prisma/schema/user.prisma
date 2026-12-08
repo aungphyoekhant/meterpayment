@@ -9,14 +9,27 @@ model User {
   status   UserStatus @default(ACTIVE)
 
   meters Meter[]
+  nfcCards NfcCard[]
+  cardWallets CardWallet[]
+  cardTopUpRequests CardTopUpRequest[]
+  attendanceSessions AttendanceSession[]
+  courseEnrollments CourseEnrollment[]
+  courseAttendance CourseAttendance[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  @@index([status])
+  @@index([role])
+  @@index([deletedAt])
 }
 
 enum Role {
   OWNER
   MEMBER
+  CASHIER
+  EMPLOYEE
 }
 
 enum UserStatus {

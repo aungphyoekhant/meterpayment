@@ -2,7 +2,7 @@
 
 Database schema structure, entity relationships, enums, and data validation rules.
 
-> Source of truth: [`prisma/schema/`](../../prisma/schema) — one file per domain (`user.prisma`, `meter.prisma`, `reading.prisma`, `bill.prisma`, `payment.prisma`, `notification.prisma`). Generated client: `generated/prisma` (never edit by hand).
+> Source of truth: [`prisma/schema/`](../../prisma/schema) — one file per domain (`user.prisma`, `meter.prisma`, `reading.prisma`, `bill.prisma`, `payment.prisma`, `notification.prisma`, `nfc-card.prisma`, `nfc-device.prisma`, `nfc-scan-log.prisma`, `attendance.prisma`, `meter-account.prisma`). Generated client: `generated/prisma` (never edit by hand).
 > Status: **template**. `TODO:` items require domain decisions.
 
 ---
@@ -26,15 +26,26 @@ Database schema structure, entity relationships, enums, and data validation rule
 ```
 User 1 ────< Meter
 User 1 ────< (own auth, refresh token)
+User 1 ────< NfcCard
+User 1 ────< AttendanceSession
 
 Meter 1 ────< MeterReading
 Meter 1 ────< Bill
 Meter 1 ────< Notification
+Meter 1 ────1 MeterAccount          (prepaid meters only)
 
-MeterReading 1 ────1 Bill        (Bill.readingId is unique)
+MeterReading 1 ────1 Bill           (Bill.readingId is unique)
+MeterReading 1 ────1 AccountLedger  (prepaid usage debit, readingId unique)
 
 Bill 1 ────< Payment
+MeterAccount 1 ────< AccountLedger
+MeterAccount 1 ────< Payment        (prepaid recharges)
+Payment 1 ────1 AccountLedger       (recharge credit, paymentId unique)
 PaymentAccount 1 ────1 (per PaymentMethod)
+
+NfcDevice 1 ────< NfcScanLog
+NfcCard 1 ────< NfcScanLog
+NfcDevice 1 ────< AttendanceSession
 ```
 
 ---
@@ -76,12 +87,13 @@ A meter belonging to an owner, used by a member.
 | `phone` | `String?` | optional | Member login identifier |
 | `address` | `String?` | optional | |
 | `status` | `MeterStatus` | default `ACTIVE` | |
+| `billingType` | `BillingType` | default `POSTPAID` | `PREPAID` meters charge a MeterAccount instead of issuing bills |
 | `role` | `Role` | default `MEMBER` | Role of the meter holder |
 | `userId` | `Int` | FK → `User.id` | Owner of the meter |
 | `createdAt` | `DateTime` | default `now()` | |
 | `updatedAt` | `DateTime` | updated | |
 
-**Relations:** `user User` (Restrict), `readings MeterReading[]`, `notifications Notification[]`, `bills Bill[]`
+**Relations:** `user User` (Restrict), `readings MeterReading[]`, `notifications Notification[]`, `bills Bill[]`, `account MeterAccount?`
 
 > **TODO:** `memberName` and `phone` are duplicated from the member's identity — define whether they are the source of truth or a copy.
 
@@ -133,24 +145,26 @@ A bill generated from a reading.
 
 ### 2.5 `Payment`
 
-A payment against a bill.
+A payment: either a receipt-proof payment against a bill, or a cashier-confirmed counter payment (bill settlement or prepaid recharge).
 
 | Field | Type | Constraints | Notes |
 |---|---|---|---|
 | `id` | `Int` | PK, autoincrement | |
-| `billId` | `Int` | FK → `Bill.id` | onDelete: `Restrict`, indexed |
+| `billId` | `Int?` | FK → `Bill.id`, indexed | Set for bill payments only |
+| `meterAccountId` | `Int?` | FK → `MeterAccount.id`, indexed | Set for prepaid recharges only |
+| `idempotencyKey` | `String?` | **unique** | Counter payments; a retry returns the first payment |
 | `amount` | `Decimal(12,2)` | required | |
-| `paymentMethod` | `PaymentMethod` | required | |
-| `receiptNumber` | `String` | required, **unique** | |
+| `paymentMethod` | `PaymentMethod` | required | Counter payments are always `CASH` |
+| `receiptNumber` | `String` | required, **unique** | Counter receipts: `RCPT-<uuid>` |
 | `transactionImage` | `String?` | optional | S3 object key |
-| `status` | `PaymentStatus` | default `PENDING` | |
+| `status` | `PaymentStatus` | default `PENDING` | Counter payments are created `APPROVED` with `paidAt` |
 | `paidAt` | `DateTime?` | optional, indexed | Set on approval |
 | `createdAt` | `DateTime` | default `now()` | |
 | `updatedAt` | `DateTime` | updated | |
 
-**Relations:** `bill Bill` (Restrict)
+**Relations:** `bill Bill?` (Restrict), `meterAccount MeterAccount?` (Restrict), `ledgerEntry AccountLedger?`
 
-> **TODO:** decide whether a payment can cover multiple bills, and how the bill status is recalculated from a set of payments (partial payments are implied by `BillStatus.PARTIAL`).
+**Rule:** exactly one of `billId` / `meterAccountId` is set, enforced by the services (no DB check constraint). Partial payments are not supported; a bill is settled for its full amount.
 
 ---
 
@@ -188,16 +202,136 @@ A notification delivered to a member.
 
 ---
 
+### 2.8 `NfcCard`
+
+A physical NFC card assigned to a user. Card authentication happens in the reader bridge (ADR-0001); the backend stores only the identifier the bridge asserts.
+
+| Field | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | `Int` | PK, autoincrement | |
+| `cardIdentifier` | `String` | required, **unique** | Stable reference from the bridge, never a raw UID as proof |
+| `cardType` | `NfcCardType` | required | `CUSTOMER` for payment, `EMPLOYEE` for attendance |
+| `status` | `NfcCardStatus` | default `ACTIVE` | Only `ACTIVE` cards resolve |
+| `userId` | `Int` | FK → `User.id`, indexed | Holder; must be active |
+| `issuedAt` | `DateTime` | default `now()` | |
+| `blockedAt` | `DateTime?` | optional | Set when status becomes `BLOCKED`/`LOST` |
+| `expiresAt` | `DateTime?` | optional | Past expiry rejects even an `ACTIVE` card |
+| `lastUsedAt` | `DateTime?` | optional | Updated on every successful scan |
+
+**Relations:** `user User` (Restrict), `scanLogs NfcScanLog[]`
+
+---
+
+### 2.9 `NfcDevice`
+
+A registered reader (counter USB bridge or network attendance reader). Authenticates to the backend with an Ed25519 keypair; the private key is shown once at registration/rotation and never stored server-side.
+
+| Field | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | `Int` | PK, autoincrement | |
+| `deviceCode` | `String` | required, **unique** | e.g. `COUNTER-01`, `GATE-01` |
+| `name` | `String` | required | |
+| `deviceType` | `NfcDeviceType` | required | `PAYMENT_COUNTER` or `ATTENDANCE`; scan endpoints enforce the match |
+| `location` | `String?` | optional | |
+| `status` | `NfcDeviceStatus` | default `ACTIVE` | Only `ACTIVE` devices pass assertion checks |
+| `publicKey` | `String` | required | SPKI PEM; never returned by the API |
+| `lastSeenAt` | `DateTime?` | optional | Updated on every verified assertion/heartbeat |
+
+**Relations:** `scanLogs NfcScanLog[]`, `attendanceSessions AttendanceSession[]`
+
+**Assertion format:** signature over `deviceCode.requestId.timestamp[.cardIdentifier]`, 60s freshness window, 60 requests/min per device, `requestId` replay-protected by `NfcScanLog`.
+
+---
+
+### 2.10 `NfcScanLog`
+
+Audit record of every scan attempt, successful or rejected. No card secrets or raw auth payloads are stored.
+
+| Field | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | `Int` | PK, autoincrement | |
+| `requestId` | `String` | required, **unique** | Replay protection |
+| `purpose` | `NfcScanPurpose` | required | `PAYMENT` or `ATTENDANCE` |
+| `result` | `NfcScanResult` | required | `SUCCESS` or `REJECTED` |
+| `errorCode` | `String?` | optional | Rejection reason (exception message) |
+| `scannedAt` | `DateTime` | required, indexed | Device-reported scan time |
+| `deviceId` | `Int` | FK → `NfcDevice.id`, indexed | |
+| `cardId` | `Int?` | FK → `NfcCard.id`, indexed | Null when the card could not be resolved |
+
+---
+
+### 2.11 `AttendanceSession`
+
+One check-in/check-out pair. Policy (confirmed 2026-11-10): one shift per day, no overnight/break events in v1, taps alternate check-in/check-out, 60s duplicate-tap cooldown, business timezone Asia/Yangon. No unique `(userId, workDate)` constraint.
+
+| Field | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | `Int` | PK, autoincrement | |
+| `userId` | `Int` | FK → `User.id` | Employee |
+| `deviceId` | `Int` | FK → `NfcDevice.id`, indexed | Reader that opened the session |
+| `workDate` | `Date` | required | Yangon calendar date, stored UTC-midnight |
+| `checkInAt` | `DateTime` | required | |
+| `checkOutAt` | `DateTime?` | optional | Null while open |
+| `status` | `AttendanceStatus` | default `OPEN`, indexed | `OPEN` → `CLOSED` on check-out |
+
+**Indexes:** `(userId, workDate)`, `deviceId`, `status`, `deletedAt`. Manager correction is deferred.
+
+---
+
+### 2.12 `MeterAccount`
+
+The virtual prepaid balance of one meter. The balance is backend-maintained and never written to the mechanical meter. Negative balance is allowed as debt (ADR-0002); the member is notified, no valve shutoff.
+
+| Field | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | `Int` | PK, autoincrement | |
+| `meterId` | `Int` | FK → `Meter.id`, **unique** | One account per meter |
+| `balance` | `Decimal(12,2)` | default `0` | Updated atomically via increment/decrement |
+
+**Relations:** `meter Meter` (Restrict), `ledger AccountLedger[]`, `payments Payment[]`
+
+---
+
+### 2.13 `AccountLedger`
+
+Append-only movement record. Never updated or deleted; `createdAt` only.
+
+| Field | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | `Int` | PK, autoincrement | |
+| `accountId` | `Int` | FK → `MeterAccount.id` | |
+| `entryType` | `LedgerEntryType` | required | `CREDIT`, `DEBIT`, `ADJUSTMENT`, `REFUND` |
+| `amount` | `Decimal(12,2)` | required | Always positive; direction comes from `entryType` |
+| `balanceAfter` | `Decimal(12,2)` | required | Balance right after this entry |
+| `idempotencyKey` | `String` | required, **unique** | `recharge:<paymentKey>` or `reading:<readingId>` |
+| `paymentId` | `Int?` | FK → `Payment.id`, **unique** | Set for recharge credits |
+| `readingId` | `Int?` | FK → `MeterReading.id`, **unique** | Set for usage debits; makes re-charging a reading a no-op |
+| `note` | `String?` | optional | |
+| `createdAt` | `DateTime` | default `now()` | |
+
+**Index:** `(accountId, createdAt)`. Because the ledger is append-only (no `deletedAt`), its list endpoint paginates explicitly instead of using the soft-delete-aware `paginate` helper.
+
+---
+
 ## 3. Enums
 
 | Enum | Values | Default | Notes |
 |---|---|---|---|
-| `Role` | `OWNER`, `MEMBER` | `OWNER` on `User`, `MEMBER` on `Meter` | Imported from `generated/prisma/enums` |
+| `Role` | `OWNER`, `MEMBER`, `CASHIER`, `EMPLOYEE` | `OWNER` on `User`, `MEMBER` on `Meter` | Imported from `generated/prisma/enums` |
 | `UserStatus` | `ACTIVE`, `INACTIVE` | `ACTIVE` | Enforced anywhere? `TODO:` |
 | `MeterStatus` | `ACTIVE`, `INACTIVE` | `ACTIVE` | Checked on member login |
+| `BillingType` | `PREPAID`, `POSTPAID` | `POSTPAID` | Prepaid meters charge the ledger, postpaid meters issue bills |
 | `BillStatus` | `UNPAID`, `PARTIAL`, `PAID`, `OVERDUE`, `CANCELLED` | `UNPAID` | Transition rules below |
-| `PaymentMethod` | `CASH`, `KPAY`, `WAVE`, `CBPAY` | — | Local Myanmar payment methods |
+| `PaymentMethod` | `CASH`, `KPAY`, `WAVE`, `CBPAY` | — | Counter payments are always `CASH` |
 | `PaymentStatus` | `PENDING`, `APPROVED`, `REJECTED` | `PENDING` | |
+| `NfcCardType` | `CUSTOMER`, `EMPLOYEE` | — | Employee cards require an `EMPLOYEE`-role holder |
+| `NfcCardStatus` | `ACTIVE`, `BLOCKED`, `LOST`, `EXPIRED` | `ACTIVE` | |
+| `NfcDeviceType` | `PAYMENT_COUNTER`, `ATTENDANCE` | — | Scan endpoints enforce the device-type match |
+| `NfcDeviceStatus` | `ACTIVE`, `INACTIVE`, `MAINTENANCE` | `ACTIVE` | |
+| `NfcScanPurpose` | `PAYMENT`, `ATTENDANCE` | — | |
+| `NfcScanResult` | `SUCCESS`, `REJECTED` | — | |
+| `AttendanceStatus` | `OPEN`, `CLOSED` | `OPEN` | |
+| `LedgerEntryType` | `CREDIT`, `DEBIT`, `ADJUSTMENT`, `REFUND` | — | v1 writes `CREDIT` (recharge) and `DEBIT` (usage) |
 
 ### 3.1 `BillStatus` transitions
 
@@ -237,7 +371,15 @@ PENDING ──reject───▶ REJECTED
 | `MeterReading` | `(meterId, readingDate)` | unique | One reading per meter per day |
 | `Bill` | `readingId` | unique | One bill per reading |
 | `Payment` | `receiptNumber` | unique | Receipt identity |
+| `Payment` | `idempotencyKey` | unique | Counter-payment retry safety (NULLs distinct) |
 | `PaymentAccount` | `paymentMethod` | unique | One account per method |
+| `NfcCard` | `cardIdentifier` | unique | One holder per card |
+| `NfcDevice` | `deviceCode` | unique | Device identity |
+| `NfcScanLog` | `requestId` | unique | Replay protection |
+| `MeterAccount` | `meterId` | unique | One account per meter |
+| `AccountLedger` | `idempotencyKey` | unique | One credit per recharge key |
+| `AccountLedger` | `paymentId` | unique | One ledger entry per recharge payment |
+| `AccountLedger` | `readingId` | unique | One debit per reading |
 | `Payment` | `billId` | index | Bill → payments lookups |
 | `Payment` | `paidAt` | index | Date-range payment queries |
 | `Notification` | `meterId` | index | Meter → notifications lookups |

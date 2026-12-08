@@ -39,4 +39,8 @@ export const RedisKeys = {
     `rate:${scope}:${subject}`,
   // One lock per bill, so two payment attempts cannot both pass the checks.
   paymentLock: (billId: number) => `lock:payment:bill:${billId}`,
+  // One lock per prepaid account, so two recharges cannot race the balance.
+  accountLock: (accountId: number) => `lock:payment:account:${accountId}`,
+  // One lock per employee, so two taps cannot both open an attendance session.
+  attendanceLock: (userId: number) => `lock:attendance:user:${userId}`,
 };

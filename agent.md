@@ -37,7 +37,7 @@ npm run start:prod     # node dist/main
 npm run lint           # eslint --fix over src, test
 npm run format         # prettier --write
 npm test               # jest unit tests (rootDir = src)
-npm run test:e2e       # jest --config ./test/jest-e2e.json
+npm run test:e2e       # Node test runner, real Nest routes with test doubles
 npm run test:cov       # coverage report
 npm run generate       # prisma generate
 npm run migrate        # prisma migrate dev

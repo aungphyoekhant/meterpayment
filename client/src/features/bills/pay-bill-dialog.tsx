@@ -46,6 +46,7 @@ export function PayBillDialog({ bill, open, onOpenChange }: PayBillDialogProps) 
   const [serverError, setServerError] = useState<string | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID())
 
   const form = useForm<MemberPaymentValues>({
     resolver: zodResolver(paymentSchema),
@@ -60,6 +61,7 @@ export function PayBillDialog({ bill, open, onOpenChange }: PayBillDialogProps) 
       billId: number
       paymentMethod: string
       receiptNumber: string
+      idempotencyKey: string
       file: File | null
     }) => paymentsService.createPayment(input),
     successMessage: 'Payment submitted for approval',
@@ -87,6 +89,7 @@ export function PayBillDialog({ bill, open, onOpenChange }: PayBillDialogProps) 
       billId: bill.id,
       paymentMethod: values.paymentMethod,
       receiptNumber: values.receiptNumber,
+      idempotencyKey,
       file: receiptFile,
     })
   })
@@ -99,11 +102,12 @@ export function PayBillDialog({ bill, open, onOpenChange }: PayBillDialogProps) 
           reset()
           setReceiptFile(null)
           setFileError(null)
+          setIdempotencyKey(crypto.randomUUID())
         }
         onOpenChange(next)
       }}
     >
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             Pay bill {bill ? `#${bill.id}` : ''}
@@ -172,10 +176,10 @@ export function PayBillDialog({ bill, open, onOpenChange }: PayBillDialogProps) 
           </FormField>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button className="w-full sm:w-auto" type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting || pay.isPending}>
+            <Button className="w-full sm:w-auto" type="submit" disabled={isSubmitting || pay.isPending}>
               {pay.isPending ? 'Submitting…' : 'Submit payment'}
             </Button>
           </DialogFooter>

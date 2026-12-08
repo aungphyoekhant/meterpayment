@@ -16,7 +16,8 @@ Two identities exist in the system:
 | **Owner** (user) | `email` + `password` | `User` table | `POST /auth/login` |
 | **Member** (meter holder) | `meterNumber` + `phone` | `Meter` table | `POST /meters/login` |
 
-Both receive a JWT pair. Authorization uses the Prisma `Role` enum.
+Owners receive an access and refresh token. Members receive a one-day access
+token scoped to their meter. Authorization uses the Prisma `Role` enum.
 
 ---
 
@@ -42,26 +43,27 @@ POST /auth/login
 POST /meters/login
 { "meterNumber": "MT-0001", "phone": "09..." }
 
-1. Find Meter by meterNumber (+ phone) → not found → unauthorized error
-2. Check meter.status === ACTIVE      → inactive → unauthorized error
-3. Issue token pair with the meter identity
-4. Return { access_token, refresh_token, ... }
+1. Rate-limit login attempts by IP
+2. Find an active meter by meter number and phone
+3. Return the meter record with an accessToken containing its meterId
 ```
 
-> `TODO:` confirm whether member login issues a `User`-scoped token or a meter-scoped one, and how the two identity spaces are kept apart in the JWT payload.
+The JWT strategy resolves a meter-scoped token against an active meter and assigns
+the MEMBER role. Other access tokens resolve against the current active user.
 
 ### 2.3 Register
 
 ```
 POST /auth/register
-{ "name": "...", "email": "...", "password": "...", "phone": "..." }
+{ "name": "...", "email": "...", "password": "...", "phone": "...", "registrationKey": "..." }
 
-1. Check email uniqueness       → exists → BadRequestException("User already exists")
-2. bcrypt.hash(password, 10)
-3. Create User with role OWNER (default) and status ACTIVE
+1. Check registrationKey against OWNER_REGISTRATION_KEY
+2. Check email uniqueness       → exists → BadRequestException("User already exists")
+3. bcrypt.hash(password, 10)
+4. Create User with role OWNER (default) and status ACTIVE
 ```
 
-> **Security note:** registration is currently a **public** route and self-assigns the `OWNER` role. If registration should be invite-only or admin-approved, gate it — see [Open Items](#11-open-items).
+Registration is disabled when `OWNER_REGISTRATION_KEY` is empty.
 
 ---
 
@@ -129,18 +131,17 @@ enum Role {
 | Mechanism | Scope | Usage |
 |---|---|---|
 | `JwtAuthGuard` | **Global** (`APP_GUARD`) | All routes require a valid token unless marked `@Public()` |
-| `RolesGuard` | **Per route** (`@UseGuards(RolesGuard)`) | Requires `@Roles(Role.OWNER)` metadata |
+| `RolesGuard` | **Global** (`APP_GUARD`) | Enforces `@Roles(...)` and defaults to `OWNER` on protected routes |
 | `@Public()` | Per route | Opts a route out of the global auth guard |
 | `@CurrentUser()` | Per controller | Reads `id` / `email` / `role` from the request user |
 
 ```ts
 @Roles(Role.OWNER)
-@UseGuards(RolesGuard)
 @Get("all")
 async getMeters(@Query() dto: PaginationDto) { ... }
 ```
 
-> **Trap:** `RolesGuard` is **not** registered globally. `@Roles(...)` alone does nothing — `@UseGuards(RolesGuard)` is required. `TODO:` consider registering it globally so a missing `@UseGuards` fails closed rather than open.
+Member endpoints scope data to the token’s meter. Cashier access is granted explicitly on counter endpoints.
 
 ### 4.3 Ownership checks
 
@@ -160,10 +161,10 @@ await this.prisma.meter.findMany();
 
 | Route | Method | Public | Required role |
 |---|---|---|---|
-| `/auth/register` | POST | `TODO:` | — |
+| `/auth/register` | POST | Registration key required | — |
 | `/auth/login` | POST | Yes | — |
 | `/meters/login` | POST | Yes | — |
-| `/meters/all` | GET | Yes | `OWNER` |
+| `/meters/all` | GET | No | `OWNER` |
 | `/meters` | POST/GET/PUT/DELETE | No | `TODO:` |
 | `/meters/import`, `/meters/export` | POST/GET | No | `TODO:` |
 | `/readings` | CRUD | No | `TODO:` |
@@ -223,10 +224,8 @@ JwtStrategy.validate(payload)
 | Gap | Severity | Action |
 |---|---|---|
 | CORS `origin: true` reflects any origin | High | Replace with an explicit allow-list of client origins |
-| Registration is public and self-assigns `OWNER` | High | Gate registration or default to a restricted role |
 | No refresh endpoint / no revocation | Medium | Implement refresh + logout revocation |
 | No account lockout on failed logins | Medium | Add throttling on the login route specifically |
-| Socket.IO has no handshake auth | Medium | Verify the token during the handshake |
 | `sortBy` / `searchField` are client-controlled | Medium | Whitelist allowed columns per endpoint |
 | No password policy | Low | Add DTO-level validation |
 | Secrets via `process.env` without validation | Low | Validate required env vars at boot (fail fast) |
@@ -276,11 +275,8 @@ JwtStrategy.validate(payload)
 
 - [ ] Implement `POST /auth/refresh` and logout revocation.
 - [ ] Restrict CORS to an explicit origin allow-list.
-- [ ] Decide whether registration is public, invite-only, or admin-created.
-- [ ] Register `RolesGuard` globally so role checks fail closed.
 - [ ] Audit every service for owner-scoped queries.
 - [ ] Add login-specific rate limiting / account lockout.
-- [ ] Add Socket.IO handshake authentication.
 - [ ] Add a password policy and password-change flow.
 - [ ] Validate required environment variables at application startup.
 - [ ] Fill in the route access matrix above.

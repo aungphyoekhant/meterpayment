@@ -16,27 +16,17 @@ export class NotificationService {
   /** The notifications of one meter, newest first. All of them when no meter is given. */
   async listNotifications(meterId?: number) {
     return this.prisma.notification.findMany({
-      where: meterId ? { meterId } : undefined,
+      where: meterId ? { meterId, deletedAt: null } : { deletedAt: null },
       orderBy: { createdAt: 'desc' },
       take: 50,
     });
   }
 
-  /**
-   * The meter a member identifies themselves as, used when a socket
-   * connects. Returns null when the number and phone do not match.
-   */
-  async resolveMeter(meterNumber: string, phone: string) {
-    return this.prisma.meter.findFirst({
-      where: { meterNumber, phone },
-      select: { id: true, meterNumber: true, memberName: true },
-    });
-  }
-
-  /** Deletes one notification. */
+  /** Soft-deletes one notification. */
   async deleteNotification(id: number) {
-    const { count } = await this.prisma.notification.deleteMany({
-      where: { id },
+    const { count } = await this.prisma.notification.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt: new Date() },
     });
 
     if (!count) {
@@ -46,10 +36,11 @@ export class NotificationService {
     return { id, deleted: true };
   }
 
-  /** Deletes every notification of one meter and reports how many went. */
+  /** Soft-deletes every notification of one meter and reports how many went. */
   async deleteNotifications(meterId: number) {
-    const { count } = await this.prisma.notification.deleteMany({
-      where: { meterId },
+    const { count } = await this.prisma.notification.updateMany({
+      where: { meterId, deletedAt: null },
+      data: { deletedAt: new Date() },
     });
 
     return { deletedCount: count };

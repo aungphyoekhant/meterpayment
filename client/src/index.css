@@ -3,8 +3,6 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
 
-@custom-variant dark (&:is(.dark *));
-
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
@@ -47,15 +45,14 @@
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
 }
-
 :root {
-    --background: oklch(1 0 0);
+    --background: #f6f8f5;
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.511 0.262 276.966);
+    --primary: #17634e;
     --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
@@ -66,55 +63,21 @@
     --destructive: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.511 0.262 276.966);
-    --chart-1: oklch(0.511 0.262 276.966);
-    --chart-2: oklch(0.627 0.265 303.9);
+    --ring: #17634e;
+    --chart-1: var(--primary);
+    --chart-2: #64748b;
     --chart-3: oklch(0.704 0.191 216.395);
     --chart-4: oklch(0.828 0.189 84.429);
     --chart-5: oklch(0.645 0.246 16.439);
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
+    --sidebar: #ffffff;
     --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.511 0.262 276.966);
+    --sidebar-primary: var(--primary);
     --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.962 0.018 272.314);
-    --sidebar-accent-foreground: oklch(0.282 0.091 267.935);
+    --sidebar-accent: #e3f1e8;
+    --sidebar-accent-foreground: #134b3d;
     --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.511 0.262 276.966);
-}
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.673 0.182 276.935);
-    --primary-foreground: oklch(0.282 0.091 267.935);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.673 0.182 276.935);
-    --chart-1: oklch(0.673 0.182 276.935);
-    --chart-2: oklch(0.704 0.191 303.9);
-    --chart-3: oklch(0.746 0.16 210.789);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.704 0.191 22.216);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.673 0.182 276.935);
-    --sidebar-primary-foreground: oklch(0.282 0.091 267.935);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.673 0.182 276.935);
+    --sidebar-ring: var(--ring);
 }
 
 @layer base {
@@ -122,9 +85,32 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply min-h-svh bg-background text-foreground antialiased;
     }
   html {
     @apply font-sans;
-    }
+  }
+}
+
+@layer components {
+  .dashboard-hero {
+    background-color: #12372f;
+    background-image:
+      radial-gradient(ellipse at 90% 0%, #24694f, transparent 62%),
+      repeating-linear-gradient(120deg, transparent 0 26px, #ffffff08 26px 27px);
+  }
+
+  /* Keep native selects aligned with the shadcn Select trigger. */
+  select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+    padding-right: 2.5rem !important;
+  }
+
+  select:disabled {
+    cursor: not-allowed;
+  }
 }

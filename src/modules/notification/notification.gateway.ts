@@ -8,13 +8,12 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
+import { JwtStrategy } from '../auth/strategies/jwt.strategy';
 import { Role } from 'generated/prisma/enums';
 import { NotificationService } from './notification.service';
 
 /** The notifications of one meter. */
 export const meterRoom = (meterId: number) => `meter:${meterId}`;
-/** The notifications of one signed-in user. */
-export const userRoom = (userId: number | string) => `user:${userId}`;
 /** Every notification. The office subscribes to this one. */
 export const ALL_NOTIFICATIONS_ROOM = 'notifications';
 
@@ -35,65 +34,47 @@ export class NotificationGateway
   constructor(
     private readonly notificationService: NotificationService,
     private readonly jwtService: JwtService,
+    private readonly jwtStrategy: JwtStrategy,
   ) {}
 
   afterInit() {
     // Every notification the app creates is routed to the rooms that want it,
     // wherever it came from: the admin form, a payment, an import.
-    this.notificationService
-      .getNotification()
-      .subscribe((notification) => {
-        this.sendNotificationToMeter(notification.meterId, notification);
-      });
+    this.notificationService.getNotification().subscribe((notification) => {
+      this.sendNotificationToMeter(notification.meterId, notification);
+    });
   }
 
   async handleConnection(client: Socket) {
-    const auth = (client.handshake.auth ?? {}) as {
-      token?: string;
-      meterNumber?: string;
-      phone?: string;
-    };
+    const token: unknown = client.handshake.auth?.token;
 
     try {
-      // A signed-in operator or member.
-      if (auth.token) {
-        const payload = await this.jwtService.verifyAsync<{
-          sub: number;
-          role: Role;
-        }>(auth.token);
+      if (typeof token !== 'string' || !token) {
+        client.emit('auth_error', { message: 'Authentication required' });
+        client.disconnect(true);
+        return;
+      }
 
-        // The office sees every notification, a member only their own.
-        const room =
-          payload.role === Role.OWNER
+      const payload = await this.jwtService.verifyAsync<{
+        sub: number;
+        meterId?: number;
+        cardId?: number;
+      }>(token);
+      const user = await this.jwtStrategy.validate(payload);
+      const room =
+        'meterId' in user
+          ? meterRoom(user.meterId)
+          : user.role === Role.OWNER
             ? ALL_NOTIFICATIONS_ROOM
-            : userRoom(payload.sub);
+            : null;
 
-        await client.join(room);
-        this.logger.log(`Socket ${client.id} joined ${room}`);
+      if (!room) {
+        client.disconnect(true);
         return;
       }
 
-      // A meter holder, identified by meter number and phone.
-      if (auth.meterNumber && auth.phone) {
-        const meter = await this.notificationService.resolveMeter(
-          auth.meterNumber,
-          auth.phone,
-        );
-
-        if (!meter) {
-          client.emit('auth_error', { message: 'Unknown meter' });
-          client.disconnect(true);
-          return;
-        }
-
-        const room = meterRoom(meter.id);
-        await client.join(room);
-        this.logger.log(`Socket ${client.id} joined ${room}`);
-        return;
-      }
-
-      client.emit('auth_error', { message: 'Authentication required' });
-      client.disconnect(true);
+      await client.join(room);
+      this.logger.log(`Socket ${client.id} joined ${room}`);
     } catch (error) {
       this.logger.error(
         `Socket ${client.id} rejected: ${(error as Error).message}`,

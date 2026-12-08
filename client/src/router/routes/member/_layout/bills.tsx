@@ -8,7 +8,6 @@ function MemberBillsPage() {
     <div className="space-y-6">
       <PageHeader
         title="My bills"
-        description="Previous readings, consumption and what is still to pay"
       />
       <MemberBills />
     </div>

@@ -5,10 +5,10 @@ import { cn } from "cn"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div
-      data-slot="table-container"
-      className="relative w-full overflow-x-auto"
-    >
+      <div
+        data-slot="table-container"
+        className="relative w-full overflow-x-auto rounded-xl border bg-card"
+      >
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-sm", className)}
@@ -43,7 +43,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
     <tfoot
       data-slot="table-footer"
       className={cn(
-        "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
+        "bg-muted/50 font-medium [&>tr]:last:border-b-0",
         className
       )}
       {...props}

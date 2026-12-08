@@ -1,0 +1,25 @@
+model AttendanceSession {
+  id         Int              @id @default(autoincrement())
+  userId     Int
+  user       User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deviceId   Int
+  device     NfcDevice        @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  workDate   DateTime         @db.Date
+  checkInAt  DateTime
+  checkOutAt DateTime?
+  status     AttendanceStatus @default(OPEN)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  @@index([userId, workDate])
+  @@index([deviceId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+enum AttendanceStatus {
+  OPEN
+  CLOSED
+}

@@ -64,6 +64,16 @@ export class RegisterDataDto {
     example: '2026-09-08T01:49:32.831Z',
   })
   updatedAt!: Date;
+
+  @ApiProperty({
+    description: 'ISO-8601 timestamp of soft deletion, if deleted',
+    type: 'string',
+    format: 'date-time',
+    required: false,
+    nullable: true,
+    example: null,
+  })
+  deletedAt!: Date | null;
 }
 
 export class RegisterResponseDto {

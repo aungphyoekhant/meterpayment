@@ -24,9 +24,7 @@ import type { StringValue } from 'ms';
       inject: [ConfigService],
 
       useFactory: (configService: ConfigService) => ({
-        secret: configService.getOrThrow<string>(
-          'JWT_ACCESS_SECRET',
-        ),
+        secret: configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
 
         signOptions: {
           expiresIn: configService.get<StringValue>(
@@ -38,14 +36,9 @@ import type { StringValue } from 'ms';
     }),
   ],
 
-  controllers: [
-    AuthController,
-  ],
+  controllers: [AuthController],
 
-  providers: [
-    AuthService,
-    JwtStrategy,
-  ],
+  providers: [AuthService, JwtStrategy],
 
   exports: [
     AuthService,

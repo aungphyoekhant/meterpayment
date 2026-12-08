@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { RecordDetails } from '@/components/record-details'
 import { paymentAccountsService } from '@/services/payment-accounts.service'
+import { fileUrl } from '@/lib/files'
 
 export function PaymentAccountDetailDialog({
   id,
@@ -43,7 +44,16 @@ export function PaymentAccountDetailDialog({
               { label: 'Channel', value: account.paymentMethod },
               { label: 'Account holder', value: account.accountName },
               { label: 'Account number', value: account.accountNumber },
-              { label: 'QR image key', value: account.qrImageKey },
+              {
+                label: 'QR image',
+                value: account.qrImageKey ? (
+                  <img
+                    src={fileUrl(account.qrImageKey)}
+                    alt={`${account.paymentMethod} QR code`}
+                    className="h-32 w-32 rounded-lg object-contain shadow-sm"
+                  />
+                ) : '—',
+              },
               {
                 label: 'Status',
                 value: <Badge>{account.isActive ? 'Active' : 'Inactive'}</Badge>,

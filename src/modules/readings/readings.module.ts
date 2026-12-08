@@ -4,10 +4,9 @@ import { ReadingsService } from './readings.service';
 import { PrismaModule } from 'src/common/prisma/prisma.module';
 
 @Module({
-  imports: [
-    PrismaModule,
-  ],
+  imports: [PrismaModule],
   controllers: [ReadingsController],
-  providers: [ReadingsService]
+  providers: [ReadingsService],
+  exports: [ReadingsService],
 })
 export class ReadingsModule {}

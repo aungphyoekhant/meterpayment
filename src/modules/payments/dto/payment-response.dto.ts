@@ -81,4 +81,14 @@ export class PaymentDataDto {
     example: '2026-09-08T08:08:52.831Z',
   })
   updatedAt!: Date;
+
+  @ApiProperty({
+    description: 'ISO-8601 timestamp of soft deletion, if deleted',
+    type: 'string',
+    format: 'date-time',
+    required: false,
+    nullable: true,
+    example: null,
+  })
+  deletedAt!: Date | null;
 }

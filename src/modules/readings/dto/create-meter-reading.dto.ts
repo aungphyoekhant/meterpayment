@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsDate, IsInt, IsNotEmpty, IsNumber } from 'class-validator';
+import { IsDate, IsInt, IsNotEmpty, IsNumber, Min } from 'class-validator';
 
 export class CreateMeterReadingDto {
   @ApiProperty({
@@ -16,7 +16,8 @@ export class CreateMeterReadingDto {
     type: 'number',
     example: 1234.567,
   })
-  @IsNumber()
+  @IsNumber({ maxDecimalPlaces: 3 })
+  @Min(0)
   reading!: number;
 
   @ApiProperty({

@@ -1,17 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 
 import { readingsService } from '@/services/readings.service'
 import { useApiMutation } from '@/hooks/use-api-mutation'
 import { Button } from '@/components/ui/button'
 import { DataTable, type DataTableColumn } from '@/components/data-table'
 import { EmptyState } from '@/components/empty-state'
-import { CreateReadingDialog } from './reading-form'
 import { ReadingDetailDialog } from './reading-detail-dialog'
 import type { MeterReading } from '@/types'
 
 export function ReadingsList() {
-  const [createOpen, setCreateOpen] = useState(false)
   const [viewingId, setViewingId] = useState<number | null>(null)
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -83,20 +82,18 @@ export function ReadingsList() {
         searchPlaceholder="Search by reading value or meter id…"
         hasMoreOnServer={(data?.data.meta.total ?? 0) > readings.length}
         toolbar={
-          <Button onClick={() => setCreateOpen(true)}>Create reading</Button>
+          <Button asChild><Link to="/readings/new">Create reading</Link></Button>
         }
         empty={
           <EmptyState
             title="No readings yet"
             description="Record a reading to calculate what each meter owes."
             action={
-              <Button onClick={() => setCreateOpen(true)}>Create reading</Button>
+              <Button asChild><Link to="/readings/new">Create reading</Link></Button>
             }
           />
         }
       />
-
-      <CreateReadingDialog open={createOpen} onOpenChange={setCreateOpen} />
 
       <ReadingDetailDialog
         id={viewingId}

@@ -10,6 +10,14 @@ import { CreateMeterDataDto } from 'src/modules/meters/dto/create-meter-response
 import { MeterReadingDataDto } from 'src/modules/readings/dto/meter-reading-response.dto';
 import { PaymentDataDto } from 'src/modules/payments/dto/payment-response.dto';
 
+export class BillSummaryDto {
+  @ApiProperty({ example: 128 })
+  total!: number;
+
+  @ApiProperty({ example: 24 })
+  open!: number;
+}
+
 export class BillDataDto {
   @ApiProperty({
     description: 'Bill ID',
@@ -101,6 +109,16 @@ export class BillDataDto {
     example: '2026-09-08T08:08:52.831Z',
   })
   updatedAt!: Date;
+
+  @ApiProperty({
+    description: 'ISO-8601 timestamp of soft deletion, if deleted',
+    type: 'string',
+    format: 'date-time',
+    required: false,
+    nullable: true,
+    example: null,
+  })
+  deletedAt!: Date | null;
 }
 
 /**

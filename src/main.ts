@@ -10,9 +10,9 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import helmet from 'helmet';
 
-
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  app.enableShutdownHooks();
 
   // Helmet for security
   app.use(
@@ -20,11 +20,34 @@ async function bootstrap() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "'unsafe-inline'", "'unsafe-eval'", "https://cdn.jsdelivr.net"],
-          scriptSrcElem: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
-          styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://fonts.googleapis.com"],
-          fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
-          imgSrc: ["'self'", "data:", "https://cdn.jsdelivr.net", "https://fastly.jsdelivr.net"],
+          scriptSrc: [
+            "'self'",
+            "'unsafe-inline'",
+            "'unsafe-eval'",
+            'https://cdn.jsdelivr.net',
+          ],
+          scriptSrcElem: [
+            "'self'",
+            "'unsafe-inline'",
+            'https://cdn.jsdelivr.net',
+          ],
+          styleSrc: [
+            "'self'",
+            "'unsafe-inline'",
+            'https://cdn.jsdelivr.net',
+            'https://fonts.googleapis.com',
+          ],
+          fontSrc: [
+            "'self'",
+            'https://fonts.gstatic.com',
+            'https://cdn.jsdelivr.net',
+          ],
+          imgSrc: [
+            "'self'",
+            'data:',
+            'https://cdn.jsdelivr.net',
+            'https://fastly.jsdelivr.net',
+          ],
         },
       },
     }),
@@ -38,7 +61,7 @@ async function bootstrap() {
   });
 
   // Global Interceptors
-  const reflector = app.get(Reflector)
+  const reflector = app.get(Reflector);
   app.useGlobalInterceptors(new TransformInterceptor(reflector));
 
   // Global Filters
@@ -49,7 +72,6 @@ async function bootstrap() {
     new ValidationPipe({
       whitelist: true,
       transform: true,
-      
     }),
   );
 
@@ -60,20 +82,19 @@ async function bootstrap() {
     .addTag('meters')
     .addBearerAuth()
     .build();
- 
+
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api-doc', app, document);
 
   app.use(
     '/reference',
     apiReference({
-      spec : {
-        content : document,
+      spec: {
+        content: document,
       },
       theme: 'purple',
-    })
-  )
-
+    }),
+  );
 
   const port = process.env.PORT || 3000;
   await app.listen(port);

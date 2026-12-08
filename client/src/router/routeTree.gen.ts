@@ -14,21 +14,50 @@ import { Route as appLayoutRouteImport } from './routes/(app)/_layout'
 import { Route as authLayoutRouteImport } from './routes/(auth)/_layout'
 import { Route as MemberLayoutRouteImport } from './routes/member/_layout'
 import { Route as MemberLoginRouteImport } from './routes/member/login'
+import { Route as appLayoutAttendanceRouteImport } from './routes/(app)/_layout/attendance'
 import { Route as appLayoutBillsRouteImport } from './routes/(app)/_layout/bills'
+import { Route as appLayoutCoursesRouteImport } from './routes/(app)/_layout/courses'
 import { Route as appLayoutDashboardRouteImport } from './routes/(app)/_layout/dashboard'
+import { Route as appLayoutNfcRouteImport } from './routes/(app)/_layout/nfc'
 import { Route as appLayoutNotificationsRouteImport } from './routes/(app)/_layout/notifications'
 import { Route as appLayoutPaymentAccountsRouteImport } from './routes/(app)/_layout/payment-accounts'
 import { Route as appLayoutProfileRouteImport } from './routes/(app)/_layout/profile'
 import { Route as appLayoutReadingsRouteImport } from './routes/(app)/_layout/readings'
+import { Route as appLayoutUsersRouteImport } from './routes/(app)/_layout/users'
+import { Route as appLayoutWalletRouteImport } from './routes/(app)/_layout/wallet'
 import { Route as authLayoutLoginRouteImport } from './routes/(auth)/_layout/login'
 import { Route as authLayoutRegisterRouteImport } from './routes/(auth)/_layout/register'
 import { Route as MemberLayoutIndexRouteImport } from './routes/member/_layout/index'
 import { Route as MemberLayoutBillsRouteImport } from './routes/member/_layout/bills'
+import { Route as appLayoutBillsIndexRouteImport } from './routes/(app)/_layout/bills/index'
+import { Route as appLayoutBillsNewRouteImport } from './routes/(app)/_layout/bills/new'
+import { Route as appLayoutCoursesIndexRouteImport } from './routes/(app)/_layout/courses/index'
+import { Route as appLayoutCoursesNewRouteImport } from './routes/(app)/_layout/courses/new'
+import { Route as appLayoutEmployeeAttendanceRouteImport } from './routes/(app)/_layout/employee/attendance'
+import { Route as appLayoutEmployeeCoursesRouteImport } from './routes/(app)/_layout/employee/courses'
 import { Route as appLayoutMetersIndexRouteImport } from './routes/(app)/_layout/meters/index'
 import { Route as appLayoutMetersIdRouteImport } from './routes/(app)/_layout/meters/$id'
+import { Route as appLayoutMetersNewRouteImport } from './routes/(app)/_layout/meters/new'
+import { Route as appLayoutNfcIndexRouteImport } from './routes/(app)/_layout/nfc/index'
+import { Route as appLayoutNfcNewRouteImport } from './routes/(app)/_layout/nfc/new'
+import { Route as appLayoutNfcPaymentsRouteImport } from './routes/(app)/_layout/nfc/payments'
+import { Route as appLayoutNfcWalletTopupsRouteImport } from './routes/(app)/_layout/nfc/wallet-topups'
+import { Route as appLayoutPaymentAccountsIndexRouteImport } from './routes/(app)/_layout/payment-accounts/index'
+import { Route as appLayoutPaymentAccountsNewRouteImport } from './routes/(app)/_layout/payment-accounts/new'
 import { Route as appLayoutPaymentsIndexRouteImport } from './routes/(app)/_layout/payments/index'
+import { Route as appLayoutPaymentsNewRouteImport } from './routes/(app)/_layout/payments/new'
+import { Route as appLayoutReadingsIndexRouteImport } from './routes/(app)/_layout/readings/index'
+import { Route as appLayoutReadingsNewRouteImport } from './routes/(app)/_layout/readings/new'
+import { Route as appLayoutUsersIndexRouteImport } from './routes/(app)/_layout/users/index'
+import { Route as appLayoutUsersIdRouteImport } from './routes/(app)/_layout/users/$id'
+import { Route as appLayoutUsersNewRouteImport } from './routes/(app)/_layout/users/new'
+import { Route as appLayoutAttendanceIdEditRouteImport } from './routes/(app)/_layout/attendance/$id/edit'
+import { Route as appLayoutCoursesIdEditRouteImport } from './routes/(app)/_layout/courses/$id/edit'
 import { Route as appLayoutMetersIdIndexRouteImport } from './routes/(app)/_layout/meters/$id/index'
 import { Route as appLayoutMetersIdBillsRouteImport } from './routes/(app)/_layout/meters/$id/bills'
+import { Route as appLayoutMetersIdEditRouteImport } from './routes/(app)/_layout/meters/$id/edit'
+import { Route as appLayoutPaymentAccountsIdEditRouteImport } from './routes/(app)/_layout/payment-accounts/$id/edit'
+import { Route as appLayoutNfcCardsIdEditRouteImport } from './routes/(app)/_layout/nfc/cards/$id/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -53,14 +82,29 @@ const MemberLoginRoute = MemberLoginRouteImport.update({
   path: '/member/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const appLayoutAttendanceRoute = appLayoutAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => appLayoutRoute,
+} as any)
 const appLayoutBillsRoute = appLayoutBillsRouteImport.update({
   id: '/bills',
   path: '/bills',
   getParentRoute: () => appLayoutRoute,
 } as any)
+const appLayoutCoursesRoute = appLayoutCoursesRouteImport.update({
+  id: '/courses',
+  path: '/courses',
+  getParentRoute: () => appLayoutRoute,
+} as any)
 const appLayoutDashboardRoute = appLayoutDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => appLayoutRoute,
+} as any)
+const appLayoutNfcRoute = appLayoutNfcRouteImport.update({
+  id: '/nfc',
+  path: '/nfc',
   getParentRoute: () => appLayoutRoute,
 } as any)
 const appLayoutNotificationsRoute = appLayoutNotificationsRouteImport.update({
@@ -84,6 +128,16 @@ const appLayoutReadingsRoute = appLayoutReadingsRouteImport.update({
   path: '/readings',
   getParentRoute: () => appLayoutRoute,
 } as any)
+const appLayoutUsersRoute = appLayoutUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => appLayoutRoute,
+} as any)
+const appLayoutWalletRoute = appLayoutWalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
+  getParentRoute: () => appLayoutRoute,
+} as any)
 const authLayoutLoginRoute = authLayoutLoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -104,6 +158,38 @@ const MemberLayoutBillsRoute = MemberLayoutBillsRouteImport.update({
   path: '/bills',
   getParentRoute: () => MemberLayoutRoute,
 } as any)
+const appLayoutBillsIndexRoute = appLayoutBillsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appLayoutBillsRoute,
+} as any)
+const appLayoutBillsNewRoute = appLayoutBillsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => appLayoutBillsRoute,
+} as any)
+const appLayoutCoursesIndexRoute = appLayoutCoursesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appLayoutCoursesRoute,
+} as any)
+const appLayoutCoursesNewRoute = appLayoutCoursesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => appLayoutCoursesRoute,
+} as any)
+const appLayoutEmployeeAttendanceRoute =
+  appLayoutEmployeeAttendanceRouteImport.update({
+    id: '/employee/attendance',
+    path: '/employee/attendance',
+    getParentRoute: () => appLayoutRoute,
+  } as any)
+const appLayoutEmployeeCoursesRoute =
+  appLayoutEmployeeCoursesRouteImport.update({
+    id: '/employee/courses',
+    path: '/employee/courses',
+    getParentRoute: () => appLayoutRoute,
+  } as any)
 const appLayoutMetersIndexRoute = appLayoutMetersIndexRouteImport.update({
   id: '/meters/',
   path: '/meters/',
@@ -114,10 +200,89 @@ const appLayoutMetersIdRoute = appLayoutMetersIdRouteImport.update({
   path: '/meters/$id',
   getParentRoute: () => appLayoutRoute,
 } as any)
+const appLayoutMetersNewRoute = appLayoutMetersNewRouteImport.update({
+  id: '/meters/new',
+  path: '/meters/new',
+  getParentRoute: () => appLayoutRoute,
+} as any)
+const appLayoutNfcIndexRoute = appLayoutNfcIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appLayoutNfcRoute,
+} as any)
+const appLayoutNfcNewRoute = appLayoutNfcNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => appLayoutNfcRoute,
+} as any)
+const appLayoutNfcPaymentsRoute = appLayoutNfcPaymentsRouteImport.update({
+  id: '/payments',
+  path: '/payments',
+  getParentRoute: () => appLayoutNfcRoute,
+} as any)
+const appLayoutNfcWalletTopupsRoute =
+  appLayoutNfcWalletTopupsRouteImport.update({
+    id: '/wallet-topups',
+    path: '/wallet-topups',
+    getParentRoute: () => appLayoutNfcRoute,
+  } as any)
+const appLayoutPaymentAccountsIndexRoute =
+  appLayoutPaymentAccountsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => appLayoutPaymentAccountsRoute,
+  } as any)
+const appLayoutPaymentAccountsNewRoute =
+  appLayoutPaymentAccountsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => appLayoutPaymentAccountsRoute,
+  } as any)
 const appLayoutPaymentsIndexRoute = appLayoutPaymentsIndexRouteImport.update({
   id: '/payments/',
   path: '/payments/',
   getParentRoute: () => appLayoutRoute,
+} as any)
+const appLayoutPaymentsNewRoute = appLayoutPaymentsNewRouteImport.update({
+  id: '/payments/new',
+  path: '/payments/new',
+  getParentRoute: () => appLayoutRoute,
+} as any)
+const appLayoutReadingsIndexRoute = appLayoutReadingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appLayoutReadingsRoute,
+} as any)
+const appLayoutReadingsNewRoute = appLayoutReadingsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => appLayoutReadingsRoute,
+} as any)
+const appLayoutUsersIndexRoute = appLayoutUsersIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => appLayoutUsersRoute,
+} as any)
+const appLayoutUsersIdRoute = appLayoutUsersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => appLayoutUsersRoute,
+} as any)
+const appLayoutUsersNewRoute = appLayoutUsersNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => appLayoutUsersRoute,
+} as any)
+const appLayoutAttendanceIdEditRoute =
+  appLayoutAttendanceIdEditRouteImport.update({
+    id: '/$id/edit',
+    path: '/$id/edit',
+    getParentRoute: () => appLayoutAttendanceRoute,
+  } as any)
+const appLayoutCoursesIdEditRoute = appLayoutCoursesIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
+  getParentRoute: () => appLayoutCoursesRoute,
 } as any)
 const appLayoutMetersIdIndexRoute = appLayoutMetersIdIndexRouteImport.update({
   id: '/',
@@ -129,44 +294,112 @@ const appLayoutMetersIdBillsRoute = appLayoutMetersIdBillsRouteImport.update({
   path: '/bills',
   getParentRoute: () => appLayoutMetersIdRoute,
 } as any)
+const appLayoutMetersIdEditRoute = appLayoutMetersIdEditRouteImport.update({
+  id: '/edit',
+  path: '/edit',
+  getParentRoute: () => appLayoutMetersIdRoute,
+} as any)
+const appLayoutPaymentAccountsIdEditRoute =
+  appLayoutPaymentAccountsIdEditRouteImport.update({
+    id: '/$id/edit',
+    path: '/$id/edit',
+    getParentRoute: () => appLayoutPaymentAccountsRoute,
+  } as any)
+const appLayoutNfcCardsIdEditRoute = appLayoutNfcCardsIdEditRouteImport.update({
+  id: '/cards/$id/edit',
+  path: '/cards/$id/edit',
+  getParentRoute: () => appLayoutNfcRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/member': typeof MemberLayoutRouteWithChildren
   '/member/login': typeof MemberLoginRoute
-  '/bills': typeof appLayoutBillsRoute
+  '/attendance': typeof appLayoutAttendanceRouteWithChildren
+  '/bills': typeof appLayoutBillsRouteWithChildren
+  '/courses': typeof appLayoutCoursesRouteWithChildren
   '/dashboard': typeof appLayoutDashboardRoute
+  '/nfc': typeof appLayoutNfcRouteWithChildren
   '/notifications': typeof appLayoutNotificationsRoute
-  '/payment-accounts': typeof appLayoutPaymentAccountsRoute
+  '/payment-accounts': typeof appLayoutPaymentAccountsRouteWithChildren
   '/profile': typeof appLayoutProfileRoute
-  '/readings': typeof appLayoutReadingsRoute
+  '/readings': typeof appLayoutReadingsRouteWithChildren
+  '/users': typeof appLayoutUsersRouteWithChildren
+  '/wallet': typeof appLayoutWalletRoute
   '/login': typeof authLayoutLoginRoute
   '/register': typeof authLayoutRegisterRoute
   '/member/bills': typeof MemberLayoutBillsRoute
   '/member/': typeof MemberLayoutIndexRoute
+  '/bills/new': typeof appLayoutBillsNewRoute
+  '/courses/new': typeof appLayoutCoursesNewRoute
+  '/employee/attendance': typeof appLayoutEmployeeAttendanceRoute
+  '/employee/courses': typeof appLayoutEmployeeCoursesRoute
   '/meters/$id': typeof appLayoutMetersIdRouteWithChildren
+  '/meters/new': typeof appLayoutMetersNewRoute
+  '/nfc/new': typeof appLayoutNfcNewRoute
+  '/nfc/payments': typeof appLayoutNfcPaymentsRoute
+  '/nfc/wallet-topups': typeof appLayoutNfcWalletTopupsRoute
+  '/payment-accounts/new': typeof appLayoutPaymentAccountsNewRoute
+  '/payments/new': typeof appLayoutPaymentsNewRoute
+  '/readings/new': typeof appLayoutReadingsNewRoute
+  '/users/$id': typeof appLayoutUsersIdRoute
+  '/users/new': typeof appLayoutUsersNewRoute
+  '/bills/': typeof appLayoutBillsIndexRoute
+  '/courses/': typeof appLayoutCoursesIndexRoute
   '/meters/': typeof appLayoutMetersIndexRoute
+  '/nfc/': typeof appLayoutNfcIndexRoute
+  '/payment-accounts/': typeof appLayoutPaymentAccountsIndexRoute
   '/payments/': typeof appLayoutPaymentsIndexRoute
+  '/readings/': typeof appLayoutReadingsIndexRoute
+  '/users/': typeof appLayoutUsersIndexRoute
+  '/attendance/$id/edit': typeof appLayoutAttendanceIdEditRoute
+  '/courses/$id/edit': typeof appLayoutCoursesIdEditRoute
   '/meters/$id/bills': typeof appLayoutMetersIdBillsRoute
+  '/meters/$id/edit': typeof appLayoutMetersIdEditRoute
+  '/payment-accounts/$id/edit': typeof appLayoutPaymentAccountsIdEditRoute
   '/meters/$id/': typeof appLayoutMetersIdIndexRoute
+  '/nfc/cards/$id/edit': typeof appLayoutNfcCardsIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/member/login': typeof MemberLoginRoute
-  '/bills': typeof appLayoutBillsRoute
+  '/attendance': typeof appLayoutAttendanceRouteWithChildren
   '/dashboard': typeof appLayoutDashboardRoute
   '/notifications': typeof appLayoutNotificationsRoute
-  '/payment-accounts': typeof appLayoutPaymentAccountsRoute
   '/profile': typeof appLayoutProfileRoute
-  '/readings': typeof appLayoutReadingsRoute
+  '/wallet': typeof appLayoutWalletRoute
   '/login': typeof authLayoutLoginRoute
   '/register': typeof authLayoutRegisterRoute
   '/member/bills': typeof MemberLayoutBillsRoute
   '/member': typeof MemberLayoutIndexRoute
+  '/bills/new': typeof appLayoutBillsNewRoute
+  '/courses/new': typeof appLayoutCoursesNewRoute
+  '/employee/attendance': typeof appLayoutEmployeeAttendanceRoute
+  '/employee/courses': typeof appLayoutEmployeeCoursesRoute
+  '/meters/new': typeof appLayoutMetersNewRoute
+  '/nfc/new': typeof appLayoutNfcNewRoute
+  '/nfc/payments': typeof appLayoutNfcPaymentsRoute
+  '/nfc/wallet-topups': typeof appLayoutNfcWalletTopupsRoute
+  '/payment-accounts/new': typeof appLayoutPaymentAccountsNewRoute
+  '/payments/new': typeof appLayoutPaymentsNewRoute
+  '/readings/new': typeof appLayoutReadingsNewRoute
+  '/users/$id': typeof appLayoutUsersIdRoute
+  '/users/new': typeof appLayoutUsersNewRoute
+  '/bills': typeof appLayoutBillsIndexRoute
+  '/courses': typeof appLayoutCoursesIndexRoute
   '/meters': typeof appLayoutMetersIndexRoute
+  '/nfc': typeof appLayoutNfcIndexRoute
+  '/payment-accounts': typeof appLayoutPaymentAccountsIndexRoute
   '/payments': typeof appLayoutPaymentsIndexRoute
+  '/readings': typeof appLayoutReadingsIndexRoute
+  '/users': typeof appLayoutUsersIndexRoute
+  '/attendance/$id/edit': typeof appLayoutAttendanceIdEditRoute
+  '/courses/$id/edit': typeof appLayoutCoursesIdEditRoute
   '/meters/$id/bills': typeof appLayoutMetersIdBillsRoute
+  '/meters/$id/edit': typeof appLayoutMetersIdEditRoute
+  '/payment-accounts/$id/edit': typeof appLayoutPaymentAccountsIdEditRoute
   '/meters/$id': typeof appLayoutMetersIdIndexRoute
+  '/nfc/cards/$id/edit': typeof appLayoutNfcCardsIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -175,21 +408,50 @@ export interface FileRoutesById {
   '/(auth)/_layout': typeof authLayoutRouteWithChildren
   '/member/_layout': typeof MemberLayoutRouteWithChildren
   '/member/login': typeof MemberLoginRoute
-  '/(app)/_layout/bills': typeof appLayoutBillsRoute
+  '/(app)/_layout/attendance': typeof appLayoutAttendanceRouteWithChildren
+  '/(app)/_layout/bills': typeof appLayoutBillsRouteWithChildren
+  '/(app)/_layout/courses': typeof appLayoutCoursesRouteWithChildren
   '/(app)/_layout/dashboard': typeof appLayoutDashboardRoute
+  '/(app)/_layout/nfc': typeof appLayoutNfcRouteWithChildren
   '/(app)/_layout/notifications': typeof appLayoutNotificationsRoute
-  '/(app)/_layout/payment-accounts': typeof appLayoutPaymentAccountsRoute
+  '/(app)/_layout/payment-accounts': typeof appLayoutPaymentAccountsRouteWithChildren
   '/(app)/_layout/profile': typeof appLayoutProfileRoute
-  '/(app)/_layout/readings': typeof appLayoutReadingsRoute
+  '/(app)/_layout/readings': typeof appLayoutReadingsRouteWithChildren
+  '/(app)/_layout/users': typeof appLayoutUsersRouteWithChildren
+  '/(app)/_layout/wallet': typeof appLayoutWalletRoute
   '/(auth)/_layout/login': typeof authLayoutLoginRoute
   '/(auth)/_layout/register': typeof authLayoutRegisterRoute
   '/member/_layout/bills': typeof MemberLayoutBillsRoute
   '/member/_layout/': typeof MemberLayoutIndexRoute
+  '/(app)/_layout/bills/new': typeof appLayoutBillsNewRoute
+  '/(app)/_layout/courses/new': typeof appLayoutCoursesNewRoute
+  '/(app)/_layout/employee/attendance': typeof appLayoutEmployeeAttendanceRoute
+  '/(app)/_layout/employee/courses': typeof appLayoutEmployeeCoursesRoute
   '/(app)/_layout/meters/$id': typeof appLayoutMetersIdRouteWithChildren
+  '/(app)/_layout/meters/new': typeof appLayoutMetersNewRoute
+  '/(app)/_layout/nfc/new': typeof appLayoutNfcNewRoute
+  '/(app)/_layout/nfc/payments': typeof appLayoutNfcPaymentsRoute
+  '/(app)/_layout/nfc/wallet-topups': typeof appLayoutNfcWalletTopupsRoute
+  '/(app)/_layout/payment-accounts/new': typeof appLayoutPaymentAccountsNewRoute
+  '/(app)/_layout/payments/new': typeof appLayoutPaymentsNewRoute
+  '/(app)/_layout/readings/new': typeof appLayoutReadingsNewRoute
+  '/(app)/_layout/users/$id': typeof appLayoutUsersIdRoute
+  '/(app)/_layout/users/new': typeof appLayoutUsersNewRoute
+  '/(app)/_layout/bills/': typeof appLayoutBillsIndexRoute
+  '/(app)/_layout/courses/': typeof appLayoutCoursesIndexRoute
   '/(app)/_layout/meters/': typeof appLayoutMetersIndexRoute
+  '/(app)/_layout/nfc/': typeof appLayoutNfcIndexRoute
+  '/(app)/_layout/payment-accounts/': typeof appLayoutPaymentAccountsIndexRoute
   '/(app)/_layout/payments/': typeof appLayoutPaymentsIndexRoute
+  '/(app)/_layout/readings/': typeof appLayoutReadingsIndexRoute
+  '/(app)/_layout/users/': typeof appLayoutUsersIndexRoute
+  '/(app)/_layout/attendance/$id/edit': typeof appLayoutAttendanceIdEditRoute
+  '/(app)/_layout/courses/$id/edit': typeof appLayoutCoursesIdEditRoute
   '/(app)/_layout/meters/$id/bills': typeof appLayoutMetersIdBillsRoute
+  '/(app)/_layout/meters/$id/edit': typeof appLayoutMetersIdEditRoute
+  '/(app)/_layout/payment-accounts/$id/edit': typeof appLayoutPaymentAccountsIdEditRoute
   '/(app)/_layout/meters/$id/': typeof appLayoutMetersIdIndexRoute
+  '/(app)/_layout/nfc/cards/$id/edit': typeof appLayoutNfcCardsIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -197,39 +459,91 @@ export interface FileRouteTypes {
     | '/'
     | '/member'
     | '/member/login'
+    | '/attendance'
     | '/bills'
+    | '/courses'
     | '/dashboard'
+    | '/nfc'
     | '/notifications'
     | '/payment-accounts'
     | '/profile'
     | '/readings'
+    | '/users'
+    | '/wallet'
     | '/login'
     | '/register'
     | '/member/bills'
     | '/member/'
+    | '/bills/new'
+    | '/courses/new'
+    | '/employee/attendance'
+    | '/employee/courses'
     | '/meters/$id'
+    | '/meters/new'
+    | '/nfc/new'
+    | '/nfc/payments'
+    | '/nfc/wallet-topups'
+    | '/payment-accounts/new'
+    | '/payments/new'
+    | '/readings/new'
+    | '/users/$id'
+    | '/users/new'
+    | '/bills/'
+    | '/courses/'
     | '/meters/'
+    | '/nfc/'
+    | '/payment-accounts/'
     | '/payments/'
+    | '/readings/'
+    | '/users/'
+    | '/attendance/$id/edit'
+    | '/courses/$id/edit'
     | '/meters/$id/bills'
+    | '/meters/$id/edit'
+    | '/payment-accounts/$id/edit'
     | '/meters/$id/'
+    | '/nfc/cards/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/member/login'
-    | '/bills'
+    | '/attendance'
     | '/dashboard'
     | '/notifications'
-    | '/payment-accounts'
     | '/profile'
-    | '/readings'
+    | '/wallet'
     | '/login'
     | '/register'
     | '/member/bills'
     | '/member'
+    | '/bills/new'
+    | '/courses/new'
+    | '/employee/attendance'
+    | '/employee/courses'
+    | '/meters/new'
+    | '/nfc/new'
+    | '/nfc/payments'
+    | '/nfc/wallet-topups'
+    | '/payment-accounts/new'
+    | '/payments/new'
+    | '/readings/new'
+    | '/users/$id'
+    | '/users/new'
+    | '/bills'
+    | '/courses'
     | '/meters'
+    | '/nfc'
+    | '/payment-accounts'
     | '/payments'
+    | '/readings'
+    | '/users'
+    | '/attendance/$id/edit'
+    | '/courses/$id/edit'
     | '/meters/$id/bills'
+    | '/meters/$id/edit'
+    | '/payment-accounts/$id/edit'
     | '/meters/$id'
+    | '/nfc/cards/$id/edit'
   id:
     | '__root__'
     | '/'
@@ -237,21 +551,50 @@ export interface FileRouteTypes {
     | '/(auth)/_layout'
     | '/member/_layout'
     | '/member/login'
+    | '/(app)/_layout/attendance'
     | '/(app)/_layout/bills'
+    | '/(app)/_layout/courses'
     | '/(app)/_layout/dashboard'
+    | '/(app)/_layout/nfc'
     | '/(app)/_layout/notifications'
     | '/(app)/_layout/payment-accounts'
     | '/(app)/_layout/profile'
     | '/(app)/_layout/readings'
+    | '/(app)/_layout/users'
+    | '/(app)/_layout/wallet'
     | '/(auth)/_layout/login'
     | '/(auth)/_layout/register'
     | '/member/_layout/bills'
     | '/member/_layout/'
+    | '/(app)/_layout/bills/new'
+    | '/(app)/_layout/courses/new'
+    | '/(app)/_layout/employee/attendance'
+    | '/(app)/_layout/employee/courses'
     | '/(app)/_layout/meters/$id'
+    | '/(app)/_layout/meters/new'
+    | '/(app)/_layout/nfc/new'
+    | '/(app)/_layout/nfc/payments'
+    | '/(app)/_layout/nfc/wallet-topups'
+    | '/(app)/_layout/payment-accounts/new'
+    | '/(app)/_layout/payments/new'
+    | '/(app)/_layout/readings/new'
+    | '/(app)/_layout/users/$id'
+    | '/(app)/_layout/users/new'
+    | '/(app)/_layout/bills/'
+    | '/(app)/_layout/courses/'
     | '/(app)/_layout/meters/'
+    | '/(app)/_layout/nfc/'
+    | '/(app)/_layout/payment-accounts/'
     | '/(app)/_layout/payments/'
+    | '/(app)/_layout/readings/'
+    | '/(app)/_layout/users/'
+    | '/(app)/_layout/attendance/$id/edit'
+    | '/(app)/_layout/courses/$id/edit'
     | '/(app)/_layout/meters/$id/bills'
+    | '/(app)/_layout/meters/$id/edit'
+    | '/(app)/_layout/payment-accounts/$id/edit'
     | '/(app)/_layout/meters/$id/'
+    | '/(app)/_layout/nfc/cards/$id/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -299,6 +642,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(app)/_layout/attendance': {
+      id: '/(app)/_layout/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof appLayoutAttendanceRouteImport
+      parentRoute: typeof appLayoutRoute
+    }
     '/(app)/_layout/bills': {
       id: '/(app)/_layout/bills'
       path: '/bills'
@@ -306,11 +656,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appLayoutBillsRouteImport
       parentRoute: typeof appLayoutRoute
     }
+    '/(app)/_layout/courses': {
+      id: '/(app)/_layout/courses'
+      path: '/courses'
+      fullPath: '/courses'
+      preLoaderRoute: typeof appLayoutCoursesRouteImport
+      parentRoute: typeof appLayoutRoute
+    }
     '/(app)/_layout/dashboard': {
       id: '/(app)/_layout/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof appLayoutDashboardRouteImport
+      parentRoute: typeof appLayoutRoute
+    }
+    '/(app)/_layout/nfc': {
+      id: '/(app)/_layout/nfc'
+      path: '/nfc'
+      fullPath: '/nfc'
+      preLoaderRoute: typeof appLayoutNfcRouteImport
       parentRoute: typeof appLayoutRoute
     }
     '/(app)/_layout/notifications': {
@@ -341,6 +705,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appLayoutReadingsRouteImport
       parentRoute: typeof appLayoutRoute
     }
+    '/(app)/_layout/users': {
+      id: '/(app)/_layout/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof appLayoutUsersRouteImport
+      parentRoute: typeof appLayoutRoute
+    }
+    '/(app)/_layout/wallet': {
+      id: '/(app)/_layout/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof appLayoutWalletRouteImport
+      parentRoute: typeof appLayoutRoute
+    }
     '/(auth)/_layout/login': {
       id: '/(auth)/_layout/login'
       path: '/login'
@@ -369,6 +747,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MemberLayoutBillsRouteImport
       parentRoute: typeof MemberLayoutRoute
     }
+    '/(app)/_layout/bills/': {
+      id: '/(app)/_layout/bills/'
+      path: '/'
+      fullPath: '/bills/'
+      preLoaderRoute: typeof appLayoutBillsIndexRouteImport
+      parentRoute: typeof appLayoutBillsRoute
+    }
+    '/(app)/_layout/bills/new': {
+      id: '/(app)/_layout/bills/new'
+      path: '/new'
+      fullPath: '/bills/new'
+      preLoaderRoute: typeof appLayoutBillsNewRouteImport
+      parentRoute: typeof appLayoutBillsRoute
+    }
+    '/(app)/_layout/courses/': {
+      id: '/(app)/_layout/courses/'
+      path: '/'
+      fullPath: '/courses/'
+      preLoaderRoute: typeof appLayoutCoursesIndexRouteImport
+      parentRoute: typeof appLayoutCoursesRoute
+    }
+    '/(app)/_layout/courses/new': {
+      id: '/(app)/_layout/courses/new'
+      path: '/new'
+      fullPath: '/courses/new'
+      preLoaderRoute: typeof appLayoutCoursesNewRouteImport
+      parentRoute: typeof appLayoutCoursesRoute
+    }
+    '/(app)/_layout/employee/attendance': {
+      id: '/(app)/_layout/employee/attendance'
+      path: '/employee/attendance'
+      fullPath: '/employee/attendance'
+      preLoaderRoute: typeof appLayoutEmployeeAttendanceRouteImport
+      parentRoute: typeof appLayoutRoute
+    }
+    '/(app)/_layout/employee/courses': {
+      id: '/(app)/_layout/employee/courses'
+      path: '/employee/courses'
+      fullPath: '/employee/courses'
+      preLoaderRoute: typeof appLayoutEmployeeCoursesRouteImport
+      parentRoute: typeof appLayoutRoute
+    }
     '/(app)/_layout/meters/': {
       id: '/(app)/_layout/meters/'
       path: '/meters'
@@ -383,12 +803,117 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appLayoutMetersIdRouteImport
       parentRoute: typeof appLayoutRoute
     }
+    '/(app)/_layout/meters/new': {
+      id: '/(app)/_layout/meters/new'
+      path: '/meters/new'
+      fullPath: '/meters/new'
+      preLoaderRoute: typeof appLayoutMetersNewRouteImport
+      parentRoute: typeof appLayoutRoute
+    }
+    '/(app)/_layout/nfc/': {
+      id: '/(app)/_layout/nfc/'
+      path: '/'
+      fullPath: '/nfc/'
+      preLoaderRoute: typeof appLayoutNfcIndexRouteImport
+      parentRoute: typeof appLayoutNfcRoute
+    }
+    '/(app)/_layout/nfc/new': {
+      id: '/(app)/_layout/nfc/new'
+      path: '/new'
+      fullPath: '/nfc/new'
+      preLoaderRoute: typeof appLayoutNfcNewRouteImport
+      parentRoute: typeof appLayoutNfcRoute
+    }
+    '/(app)/_layout/nfc/payments': {
+      id: '/(app)/_layout/nfc/payments'
+      path: '/payments'
+      fullPath: '/nfc/payments'
+      preLoaderRoute: typeof appLayoutNfcPaymentsRouteImport
+      parentRoute: typeof appLayoutNfcRoute
+    }
+    '/(app)/_layout/nfc/wallet-topups': {
+      id: '/(app)/_layout/nfc/wallet-topups'
+      path: '/wallet-topups'
+      fullPath: '/nfc/wallet-topups'
+      preLoaderRoute: typeof appLayoutNfcWalletTopupsRouteImport
+      parentRoute: typeof appLayoutNfcRoute
+    }
+    '/(app)/_layout/payment-accounts/': {
+      id: '/(app)/_layout/payment-accounts/'
+      path: '/'
+      fullPath: '/payment-accounts/'
+      preLoaderRoute: typeof appLayoutPaymentAccountsIndexRouteImport
+      parentRoute: typeof appLayoutPaymentAccountsRoute
+    }
+    '/(app)/_layout/payment-accounts/new': {
+      id: '/(app)/_layout/payment-accounts/new'
+      path: '/new'
+      fullPath: '/payment-accounts/new'
+      preLoaderRoute: typeof appLayoutPaymentAccountsNewRouteImport
+      parentRoute: typeof appLayoutPaymentAccountsRoute
+    }
     '/(app)/_layout/payments/': {
       id: '/(app)/_layout/payments/'
       path: '/payments'
       fullPath: '/payments/'
       preLoaderRoute: typeof appLayoutPaymentsIndexRouteImport
       parentRoute: typeof appLayoutRoute
+    }
+    '/(app)/_layout/payments/new': {
+      id: '/(app)/_layout/payments/new'
+      path: '/payments/new'
+      fullPath: '/payments/new'
+      preLoaderRoute: typeof appLayoutPaymentsNewRouteImport
+      parentRoute: typeof appLayoutRoute
+    }
+    '/(app)/_layout/readings/': {
+      id: '/(app)/_layout/readings/'
+      path: '/'
+      fullPath: '/readings/'
+      preLoaderRoute: typeof appLayoutReadingsIndexRouteImport
+      parentRoute: typeof appLayoutReadingsRoute
+    }
+    '/(app)/_layout/readings/new': {
+      id: '/(app)/_layout/readings/new'
+      path: '/new'
+      fullPath: '/readings/new'
+      preLoaderRoute: typeof appLayoutReadingsNewRouteImport
+      parentRoute: typeof appLayoutReadingsRoute
+    }
+    '/(app)/_layout/users/': {
+      id: '/(app)/_layout/users/'
+      path: '/'
+      fullPath: '/users/'
+      preLoaderRoute: typeof appLayoutUsersIndexRouteImport
+      parentRoute: typeof appLayoutUsersRoute
+    }
+    '/(app)/_layout/users/$id': {
+      id: '/(app)/_layout/users/$id'
+      path: '/$id'
+      fullPath: '/users/$id'
+      preLoaderRoute: typeof appLayoutUsersIdRouteImport
+      parentRoute: typeof appLayoutUsersRoute
+    }
+    '/(app)/_layout/users/new': {
+      id: '/(app)/_layout/users/new'
+      path: '/new'
+      fullPath: '/users/new'
+      preLoaderRoute: typeof appLayoutUsersNewRouteImport
+      parentRoute: typeof appLayoutUsersRoute
+    }
+    '/(app)/_layout/attendance/$id/edit': {
+      id: '/(app)/_layout/attendance/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/attendance/$id/edit'
+      preLoaderRoute: typeof appLayoutAttendanceIdEditRouteImport
+      parentRoute: typeof appLayoutAttendanceRoute
+    }
+    '/(app)/_layout/courses/$id/edit': {
+      id: '/(app)/_layout/courses/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/courses/$id/edit'
+      preLoaderRoute: typeof appLayoutCoursesIdEditRouteImport
+      parentRoute: typeof appLayoutCoursesRoute
     }
     '/(app)/_layout/meters/$id/': {
       id: '/(app)/_layout/meters/$id/'
@@ -404,16 +929,146 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appLayoutMetersIdBillsRouteImport
       parentRoute: typeof appLayoutMetersIdRoute
     }
+    '/(app)/_layout/meters/$id/edit': {
+      id: '/(app)/_layout/meters/$id/edit'
+      path: '/edit'
+      fullPath: '/meters/$id/edit'
+      preLoaderRoute: typeof appLayoutMetersIdEditRouteImport
+      parentRoute: typeof appLayoutMetersIdRoute
+    }
+    '/(app)/_layout/payment-accounts/$id/edit': {
+      id: '/(app)/_layout/payment-accounts/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/payment-accounts/$id/edit'
+      preLoaderRoute: typeof appLayoutPaymentAccountsIdEditRouteImport
+      parentRoute: typeof appLayoutPaymentAccountsRoute
+    }
+    '/(app)/_layout/nfc/cards/$id/edit': {
+      id: '/(app)/_layout/nfc/cards/$id/edit'
+      path: '/cards/$id/edit'
+      fullPath: '/nfc/cards/$id/edit'
+      preLoaderRoute: typeof appLayoutNfcCardsIdEditRouteImport
+      parentRoute: typeof appLayoutNfcRoute
+    }
   }
 }
 
+interface appLayoutAttendanceRouteChildren {
+  appLayoutAttendanceIdEditRoute: typeof appLayoutAttendanceIdEditRoute
+}
+
+const appLayoutAttendanceRouteChildren: appLayoutAttendanceRouteChildren = {
+  appLayoutAttendanceIdEditRoute: appLayoutAttendanceIdEditRoute,
+}
+
+const appLayoutAttendanceRouteWithChildren =
+  appLayoutAttendanceRoute._addFileChildren(appLayoutAttendanceRouteChildren)
+
+interface appLayoutBillsRouteChildren {
+  appLayoutBillsNewRoute: typeof appLayoutBillsNewRoute
+  appLayoutBillsIndexRoute: typeof appLayoutBillsIndexRoute
+}
+
+const appLayoutBillsRouteChildren: appLayoutBillsRouteChildren = {
+  appLayoutBillsNewRoute: appLayoutBillsNewRoute,
+  appLayoutBillsIndexRoute: appLayoutBillsIndexRoute,
+}
+
+const appLayoutBillsRouteWithChildren = appLayoutBillsRoute._addFileChildren(
+  appLayoutBillsRouteChildren,
+)
+
+interface appLayoutCoursesRouteChildren {
+  appLayoutCoursesNewRoute: typeof appLayoutCoursesNewRoute
+  appLayoutCoursesIndexRoute: typeof appLayoutCoursesIndexRoute
+  appLayoutCoursesIdEditRoute: typeof appLayoutCoursesIdEditRoute
+}
+
+const appLayoutCoursesRouteChildren: appLayoutCoursesRouteChildren = {
+  appLayoutCoursesNewRoute: appLayoutCoursesNewRoute,
+  appLayoutCoursesIndexRoute: appLayoutCoursesIndexRoute,
+  appLayoutCoursesIdEditRoute: appLayoutCoursesIdEditRoute,
+}
+
+const appLayoutCoursesRouteWithChildren =
+  appLayoutCoursesRoute._addFileChildren(appLayoutCoursesRouteChildren)
+
+interface appLayoutNfcRouteChildren {
+  appLayoutNfcNewRoute: typeof appLayoutNfcNewRoute
+  appLayoutNfcPaymentsRoute: typeof appLayoutNfcPaymentsRoute
+  appLayoutNfcWalletTopupsRoute: typeof appLayoutNfcWalletTopupsRoute
+  appLayoutNfcIndexRoute: typeof appLayoutNfcIndexRoute
+  appLayoutNfcCardsIdEditRoute: typeof appLayoutNfcCardsIdEditRoute
+}
+
+const appLayoutNfcRouteChildren: appLayoutNfcRouteChildren = {
+  appLayoutNfcNewRoute: appLayoutNfcNewRoute,
+  appLayoutNfcPaymentsRoute: appLayoutNfcPaymentsRoute,
+  appLayoutNfcWalletTopupsRoute: appLayoutNfcWalletTopupsRoute,
+  appLayoutNfcIndexRoute: appLayoutNfcIndexRoute,
+  appLayoutNfcCardsIdEditRoute: appLayoutNfcCardsIdEditRoute,
+}
+
+const appLayoutNfcRouteWithChildren = appLayoutNfcRoute._addFileChildren(
+  appLayoutNfcRouteChildren,
+)
+
+interface appLayoutPaymentAccountsRouteChildren {
+  appLayoutPaymentAccountsNewRoute: typeof appLayoutPaymentAccountsNewRoute
+  appLayoutPaymentAccountsIndexRoute: typeof appLayoutPaymentAccountsIndexRoute
+  appLayoutPaymentAccountsIdEditRoute: typeof appLayoutPaymentAccountsIdEditRoute
+}
+
+const appLayoutPaymentAccountsRouteChildren: appLayoutPaymentAccountsRouteChildren =
+  {
+    appLayoutPaymentAccountsNewRoute: appLayoutPaymentAccountsNewRoute,
+    appLayoutPaymentAccountsIndexRoute: appLayoutPaymentAccountsIndexRoute,
+    appLayoutPaymentAccountsIdEditRoute: appLayoutPaymentAccountsIdEditRoute,
+  }
+
+const appLayoutPaymentAccountsRouteWithChildren =
+  appLayoutPaymentAccountsRoute._addFileChildren(
+    appLayoutPaymentAccountsRouteChildren,
+  )
+
+interface appLayoutReadingsRouteChildren {
+  appLayoutReadingsNewRoute: typeof appLayoutReadingsNewRoute
+  appLayoutReadingsIndexRoute: typeof appLayoutReadingsIndexRoute
+}
+
+const appLayoutReadingsRouteChildren: appLayoutReadingsRouteChildren = {
+  appLayoutReadingsNewRoute: appLayoutReadingsNewRoute,
+  appLayoutReadingsIndexRoute: appLayoutReadingsIndexRoute,
+}
+
+const appLayoutReadingsRouteWithChildren =
+  appLayoutReadingsRoute._addFileChildren(appLayoutReadingsRouteChildren)
+
+interface appLayoutUsersRouteChildren {
+  appLayoutUsersIdRoute: typeof appLayoutUsersIdRoute
+  appLayoutUsersNewRoute: typeof appLayoutUsersNewRoute
+  appLayoutUsersIndexRoute: typeof appLayoutUsersIndexRoute
+}
+
+const appLayoutUsersRouteChildren: appLayoutUsersRouteChildren = {
+  appLayoutUsersIdRoute: appLayoutUsersIdRoute,
+  appLayoutUsersNewRoute: appLayoutUsersNewRoute,
+  appLayoutUsersIndexRoute: appLayoutUsersIndexRoute,
+}
+
+const appLayoutUsersRouteWithChildren = appLayoutUsersRoute._addFileChildren(
+  appLayoutUsersRouteChildren,
+)
+
 interface appLayoutMetersIdRouteChildren {
   appLayoutMetersIdBillsRoute: typeof appLayoutMetersIdBillsRoute
+  appLayoutMetersIdEditRoute: typeof appLayoutMetersIdEditRoute
   appLayoutMetersIdIndexRoute: typeof appLayoutMetersIdIndexRoute
 }
 
 const appLayoutMetersIdRouteChildren: appLayoutMetersIdRouteChildren = {
   appLayoutMetersIdBillsRoute: appLayoutMetersIdBillsRoute,
+  appLayoutMetersIdEditRoute: appLayoutMetersIdEditRoute,
   appLayoutMetersIdIndexRoute: appLayoutMetersIdIndexRoute,
 }
 
@@ -421,25 +1076,43 @@ const appLayoutMetersIdRouteWithChildren =
   appLayoutMetersIdRoute._addFileChildren(appLayoutMetersIdRouteChildren)
 
 interface appLayoutRouteChildren {
-  appLayoutBillsRoute: typeof appLayoutBillsRoute
+  appLayoutAttendanceRoute: typeof appLayoutAttendanceRouteWithChildren
+  appLayoutBillsRoute: typeof appLayoutBillsRouteWithChildren
+  appLayoutCoursesRoute: typeof appLayoutCoursesRouteWithChildren
   appLayoutDashboardRoute: typeof appLayoutDashboardRoute
+  appLayoutNfcRoute: typeof appLayoutNfcRouteWithChildren
   appLayoutNotificationsRoute: typeof appLayoutNotificationsRoute
-  appLayoutPaymentAccountsRoute: typeof appLayoutPaymentAccountsRoute
+  appLayoutPaymentAccountsRoute: typeof appLayoutPaymentAccountsRouteWithChildren
   appLayoutProfileRoute: typeof appLayoutProfileRoute
-  appLayoutReadingsRoute: typeof appLayoutReadingsRoute
+  appLayoutReadingsRoute: typeof appLayoutReadingsRouteWithChildren
+  appLayoutUsersRoute: typeof appLayoutUsersRouteWithChildren
+  appLayoutWalletRoute: typeof appLayoutWalletRoute
+  appLayoutEmployeeAttendanceRoute: typeof appLayoutEmployeeAttendanceRoute
+  appLayoutEmployeeCoursesRoute: typeof appLayoutEmployeeCoursesRoute
   appLayoutMetersIdRoute: typeof appLayoutMetersIdRouteWithChildren
+  appLayoutMetersNewRoute: typeof appLayoutMetersNewRoute
+  appLayoutPaymentsNewRoute: typeof appLayoutPaymentsNewRoute
   appLayoutMetersIndexRoute: typeof appLayoutMetersIndexRoute
   appLayoutPaymentsIndexRoute: typeof appLayoutPaymentsIndexRoute
 }
 
 const appLayoutRouteChildren: appLayoutRouteChildren = {
-  appLayoutBillsRoute: appLayoutBillsRoute,
+  appLayoutAttendanceRoute: appLayoutAttendanceRouteWithChildren,
+  appLayoutBillsRoute: appLayoutBillsRouteWithChildren,
+  appLayoutCoursesRoute: appLayoutCoursesRouteWithChildren,
   appLayoutDashboardRoute: appLayoutDashboardRoute,
+  appLayoutNfcRoute: appLayoutNfcRouteWithChildren,
   appLayoutNotificationsRoute: appLayoutNotificationsRoute,
-  appLayoutPaymentAccountsRoute: appLayoutPaymentAccountsRoute,
+  appLayoutPaymentAccountsRoute: appLayoutPaymentAccountsRouteWithChildren,
   appLayoutProfileRoute: appLayoutProfileRoute,
-  appLayoutReadingsRoute: appLayoutReadingsRoute,
+  appLayoutReadingsRoute: appLayoutReadingsRouteWithChildren,
+  appLayoutUsersRoute: appLayoutUsersRouteWithChildren,
+  appLayoutWalletRoute: appLayoutWalletRoute,
+  appLayoutEmployeeAttendanceRoute: appLayoutEmployeeAttendanceRoute,
+  appLayoutEmployeeCoursesRoute: appLayoutEmployeeCoursesRoute,
   appLayoutMetersIdRoute: appLayoutMetersIdRouteWithChildren,
+  appLayoutMetersNewRoute: appLayoutMetersNewRoute,
+  appLayoutPaymentsNewRoute: appLayoutPaymentsNewRoute,
   appLayoutMetersIndexRoute: appLayoutMetersIndexRoute,
   appLayoutPaymentsIndexRoute: appLayoutPaymentsIndexRoute,
 }

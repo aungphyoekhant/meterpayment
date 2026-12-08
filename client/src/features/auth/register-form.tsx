@@ -32,6 +32,7 @@ export function RegisterForm() {
       phone: '',
       password: '',
       confirmPassword: '',
+      registrationKey: '',
     },
   })
 
@@ -49,6 +50,7 @@ export function RegisterForm() {
     { id: 'phone', label: 'Phone (optional)', type: 'tel', autoComplete: 'tel' },
     { id: 'password', label: 'Password', type: 'password', autoComplete: 'new-password' },
     { id: 'confirmPassword', label: 'Confirm password', type: 'password', autoComplete: 'new-password' },
+    { id: 'registrationKey', label: 'Registration key', type: 'password', autoComplete: 'off' },
   ] as const
 
   const onSubmit = handleSubmit((values) => {

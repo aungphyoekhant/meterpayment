@@ -9,7 +9,10 @@ import {
   Patch,
   ParseIntPipe,
   HttpStatus,
+  UseGuards,
 } from '@nestjs/common';
+import { Role } from 'generated/prisma/enums';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { PaymentAccountService } from './payment-account.service';
 import { CreatePaymentAccountDto } from './dto/create-payment-account.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -20,12 +23,16 @@ import {
   ApiSingleResponse,
 } from 'src/common/decorators/api-response.decorator';
 import { PaymentAccountDataDto } from './dto/payment-account-response.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
 
 @Controller('payment-account')
 export class PaymentAccountController {
   constructor(private readonly paymentAccountService: PaymentAccountService) {}
 
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.OWNER)
   @UseInterceptors(FileInterceptor('qrImage'))
   @ResponseMessage('Payment account created successfully')
   @ApiSingleResponse(
@@ -42,6 +49,7 @@ export class PaymentAccountController {
   }
 
   @Get()
+  @Roles(Role.OWNER, Role.MEMBER)
   @ResponseMessage('Payment accounts retrieved successfully')
   @ApiListResponse(
     'Payment accounts retrieved successfully',
@@ -64,6 +72,8 @@ export class PaymentAccountController {
   }
 
   @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.OWNER)
   @UseInterceptors(FileInterceptor('qrImage'))
   @ResponseMessage('Payment account updated successfully')
   @ApiSingleResponse(

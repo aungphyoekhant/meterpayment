@@ -48,6 +48,7 @@ export class PaymentAccountService {
     const paymentAccounts = await this.prisma.paymentAccount.findMany({
       where: {
         isActive: true,
+        deletedAt: null,
       },
     });
 
@@ -55,8 +56,8 @@ export class PaymentAccountService {
   }
 
   async getPaymentAccount(id: number) {
-    const paymentAccount = await this.prisma.paymentAccount.findUnique({
-      where: { id: id },
+    const paymentAccount = await this.prisma.paymentAccount.findFirst({
+      where: { id: id, deletedAt: null },
     });
 
     if (!paymentAccount) {
@@ -71,8 +72,8 @@ export class PaymentAccountService {
     dto: UpdatePaymentAccountDto,
     file?: Express.Multer.File,
   ) {
-    const paymentAccount = await this.prisma.paymentAccount.findUnique({
-      where: { id: id },
+    const paymentAccount = await this.prisma.paymentAccount.findFirst({
+      where: { id: id, deletedAt: null },
     });
 
     if (!paymentAccount) {

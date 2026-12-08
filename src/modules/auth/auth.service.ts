@@ -1,18 +1,24 @@
 import {
   BadRequestException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { RegisterDto } from './dto/register-dto';
 import { PrismaService } from 'src/common/prisma/prisma.service';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import * as bcrypt from 'bcrypt';
+import { UserStatus } from 'generated/prisma/enums';
 import { LoginDto } from './dto/login-dto';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { LoginResponseDto } from './dto/login-response.dto';
 import { RegisterResponseDto } from './dto/register-response.dto';
 import { RateLimiterService } from 'src/modules/redis/rate-limiter.service';
+import { CreateManagedUserDto } from './dto/create-managed-user.dto';
+import { ManagedUserResponseDto } from './dto/managed-user-response.dto';
 
 const LOGIN_ATTEMPTS_PER_MINUTE = 5;
 
@@ -26,9 +32,25 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto): Promise<RegisterResponseDto> {
-    const existingUser = await this.prisma.user.findUnique({
+    const registrationKey = this.configService.get<string>(
+      'OWNER_REGISTRATION_KEY',
+    );
+    const digest = (value: string) =>
+      createHash('sha256').update(value).digest();
+    if (
+      !registrationKey ||
+      !dto.registrationKey ||
+      !timingSafeEqual(digest(registrationKey), digest(dto.registrationKey))
+    ) {
+      throw new ForbiddenException(
+        'A valid owner registration key is required',
+      );
+    }
+
+    const existingUser = await this.prisma.user.findFirst({
       where: {
         email: dto.email,
+        deletedAt: null,
       },
     });
 
@@ -55,6 +77,7 @@ export class AuthService {
         status: true,
         createdAt: true,
         updatedAt: true,
+        deletedAt: true,
       },
     });
 
@@ -79,9 +102,11 @@ export class AuthService {
       );
     }
 
-    const user = await this.prisma.user.findUnique({
+    const user = await this.prisma.user.findFirst({
       where: {
         email: dto.email,
+        status: UserStatus.ACTIVE,
+        deletedAt: null,
       },
     });
 
@@ -141,5 +166,33 @@ export class AuthService {
         },
       },
     };
+  }
+
+  async createManagedUser(dto: CreateManagedUserDto): Promise<RegisterResponseDto> {
+    const existingUser = await this.prisma.user.findFirst({ where: { email: dto.email, deletedAt: null } });
+    if (existingUser) throw new BadRequestException('User already exists');
+    const password = await bcrypt.hash(dto.password, 10);
+    const user = await this.prisma.user.create({
+      data: { name: dto.name, email: dto.email, password, phone: dto.phone, role: dto.role, status: UserStatus.ACTIVE },
+      select: { id: true, name: true, email: true, phone: true, role: true, status: true, createdAt: true, updatedAt: true, deletedAt: true },
+    });
+    return { data: user };
+  }
+
+  async listManagedUsers(): Promise<ManagedUserResponseDto[]> {
+    return this.prisma.user.findMany({
+      where: { deletedAt: null, role: { not: 'OWNER' } },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, name: true, email: true, phone: true, role: true, status: true, createdAt: true, updatedAt: true },
+    });
+  }
+
+  async getManagedUser(id: number): Promise<ManagedUserResponseDto> {
+    const user = await this.prisma.user.findFirst({
+      where: { id, deletedAt: null, role: { not: 'OWNER' } },
+      select: { id: true, name: true, email: true, phone: true, role: true, status: true, createdAt: true, updatedAt: true },
+    });
+    if (!user) throw new NotFoundException(`User with ID ${id} not found`);
+    return user;
   }
 }

@@ -1,0 +1,5 @@
+# Card authentication lives in the reader bridge
+
+The NFC spec requires secure card authentication (e.g. DESFire mutual auth), but the reader/card/SDK combination is unselected and card keys must never reach browser code, logs, or ordinary application tables. We decided the local reader bridge performs card authentication and submits scan assertions signed with the reader's per-device credential (HMAC over request ID, timestamp, and card reference); the backend verifies the device signature, freshness, and replay — never card cryptography. This keeps key management at the trusted edge and lets the backend be built and tested before hardware exists.
+
+**Consequences**: the backend cannot distinguish a genuine card tap from a compromised bridge — the device credential is the trust boundary, so device secret storage, rotation, and revocation are security-critical. Real card-proof verification plugs in at the bridge once hardware is selected; a raw card UID is never accepted as proof of identity.

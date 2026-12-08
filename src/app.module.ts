@@ -7,7 +7,8 @@ import { MetersModule } from './modules/meters/meters.module';
 import { ReadingsModule } from './modules/readings/readings.module';
 import { BillsModule } from './modules/bills/bills.module';
 import { PaymentsModule } from './modules/payments/payments.module';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { CloudOpsModule } from '@aungphyokhant/cloudops-nest-sdk';
 import s3Config from './config/s3.config';
 import { S3Module } from './modules/s3/s3.module';
 import { PaymentAccountModule } from './modules/payment-account/payment-account.module';
@@ -19,8 +20,14 @@ import { Redis } from 'ioredis';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { NotificationModule } from './modules/notification/notification.module';
+import { RolesGuard } from './modules/auth/guards/roles.guard';
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard';
 import { RedisModule } from './modules/redis/redis.module';
+import { DevicesModule } from './modules/devices/devices.module';
+import { NfcModule } from './modules/nfc/nfc.module';
+import { MeterAccountModule } from './modules/meter-account/meter-account.module';
+import { AttendanceModule } from './modules/attendance/attendance.module';
+import { CoursesModule } from './modules/courses/courses.module';
 
 @Module({
   imports: [
@@ -36,8 +43,21 @@ import { RedisModule } from './modules/redis/redis.module';
       isGlobal: true,
       load: [s3Config],
     }),
+    CloudOpsModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        serverUrl: config.getOrThrow<string>('CLOUDOPS_URL'),
+        apiKey: config.getOrThrow<string>('CLOUDOPS_API_KEY'),
+      }),
+    }),
     S3Module,
     PaymentAccountModule,
+    DevicesModule,
+    NfcModule,
+    MeterAccountModule,
+    AttendanceModule,
+    CoursesModule,
     // ThrottlerModule.forRoot({
     //   throttlers: [
     //     {
@@ -68,6 +88,7 @@ import { RedisModule } from './modules/redis/redis.module';
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule implements NestModule {

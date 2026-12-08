@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/status-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
 import { PageHeader } from '@/components/page-header'
+import { Nfc } from 'lucide-react'
 
 export function MeterDetail() {
   const { id } = useParams({ from: '/(app)/_layout/meters/$id/' })
@@ -90,6 +91,7 @@ export function MeterDetail() {
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
+          <DetailField label="Meter ID" value={String(meter.id)} />
           <DetailField label="Member name" value={meter.memberName} />
           <DetailField label="Phone" value={meter.phone ?? '—'} />
           <DetailField label="Address" value={meter.address ?? '—'} />
@@ -104,6 +106,18 @@ export function MeterDetail() {
             label="Registered"
             value={new Date(meter.createdAt).toLocaleDateString()}
           />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader><CardTitle className="flex items-center gap-2"><Nfc className="size-5 text-primary" />Linked NFC cards</CardTitle></CardHeader>
+        <CardContent className="space-y-2">
+          {meter.nfcCards?.length ? meter.nfcCards.map((card) => (
+            <div key={card.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">
+              <Link to="/nfc/cards/$id/edit" params={{ id: String(card.id) }} className="font-mono font-medium underline underline-offset-4">{card.cardIdentifier}</Link>
+              <StatusBadge status={card.status} />
+            </div>
+          )) : <p className="text-sm text-muted-foreground">No NFC card is linked to this meter.</p>}
+          <Button asChild variant="outline"><Link to="/nfc">Manage NFC cards</Link></Button>
         </CardContent>
       </Card>
 

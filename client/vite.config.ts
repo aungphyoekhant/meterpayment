@@ -7,6 +7,7 @@ import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 export default defineConfig({
   plugins: [
     TanStackRouterVite({
+      autoCodeSplitting: true,
       routesDirectory: './src/router/routes',
       generatedRouteTree: './src/router/routeTree.gen.ts',
     }),

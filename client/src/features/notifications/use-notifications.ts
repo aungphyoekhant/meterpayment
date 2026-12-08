@@ -3,18 +3,12 @@ import { useQuery } from '@tanstack/react-query'
 import { io } from 'socket.io-client'
 
 import { notificationsService } from '@/services/notifications.service'
-import { getToken } from '@/features/auth/session'
 import { useApiMutation } from '@/hooks/use-api-mutation'
 import type { Notification } from '@/types'
 
 export interface NotificationCredentials {
-  /** The operator's access token. */
   token?: string
-  /** The meter the history is filtered by. */
   meterId?: number
-  /** The meter holder's number and phone, used to authenticate the socket. */
-  meterNumber?: string
-  phone?: string
 }
 
 /**
@@ -25,17 +19,15 @@ export interface NotificationCredentials {
  * the meter's room for a meter holder, the office room for an owner.
  */
 export function useNotifications(credentials: NotificationCredentials = {}) {
-  const { token, meterId, meterNumber, phone } = credentials
+  const { token, meterId } = credentials
   const [live, setLive] = useState<Notification[]>([])
 
-  const canConnect = Boolean(token || (meterNumber && phone))
-
   useEffect(() => {
-    if (!canConnect) return
+    if (!token) return
 
     const base = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000'
     const socket = io(base, {
-      auth: { token, meterNumber, phone },
+      auth: { token },
       transports: ['websocket', 'polling'],
     })
 
@@ -53,13 +45,12 @@ export function useNotifications(credentials: NotificationCredentials = {}) {
     return () => {
       socket.close()
     }
-  }, [token, meterNumber, phone, canConnect])
+  }, [token])
 
   const history = useQuery({
-    queryKey: ['notifications', meterId ?? 'all'],
+    queryKey: ['notifications', meterId === undefined ? 'office' : 'member', meterId],
     queryFn: () => notificationsService.list(meterId),
-    // The list endpoint needs a session; the socket works without one.
-    enabled: !!getToken(),
+    enabled: Boolean(token),
     staleTime: 30_000,
   })
 

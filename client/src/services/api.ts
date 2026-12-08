@@ -1,3 +1,4 @@
+import { clearMemberMeter, getMemberMeter } from '@/features/member/session'
 import axios, {
   AxiosError,
   type AxiosInstance,
@@ -10,9 +11,8 @@ import {
 } from '@/features/auth/session'
 
 /**
- * The response interceptor below unwraps the backend envelope, so `request<T>`
- * resolves to `T` instead of `AxiosResponse<T>`. Omit removes Axios' own
- * overloads so these declarations are the only ones TS sees.
+ * The response interceptor unwraps the Axios response once, leaving the
+ * backend's ApiEnvelope available to service and feature layers.
  */
 type EnvelopeUnwrappingClient = Omit<
   AxiosInstance,
@@ -32,18 +32,27 @@ export const api = axios.create({
   headers: { 'Content-Type': 'application/json' },
 }) as EnvelopeUnwrappingClient
 
-// Attach the JWT to every request.
+function isMemberPortal() {
+  const path = window.location.pathname
+  return path === '/member' || path.startsWith('/member/')
+}
+
+// The owner and member sessions can coexist in the same browser.
 api.interceptors.request.use((config) => {
-  const token = getToken()
+  const token = isMemberPortal() ? getMemberMeter()?.accessToken : getToken()
   if (token) config.headers.Authorization = `Bearer ${token}`
   return config
 })
 
-// The backend always answers with an envelope; hand callers `data` directly.
 api.interceptors.response.use(
   (response) => response.data,
   (error: AxiosError) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && isMemberPortal()) {
+      clearMemberMeter()
+      if (window.location.pathname !== '/member/login') {
+        window.location.assign('/member/login')
+      }
+    } else if (error.response?.status === 401) {
       clearSession()
       // The app listens for this and navigates in place, so the page the
       // operator was on is not thrown away.

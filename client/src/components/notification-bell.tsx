@@ -6,6 +6,7 @@ import { useNotifications } from '@/features/notifications/use-notifications'
 import { NotificationInbox } from '@/features/notifications/notification-inbox'
 import { getToken } from '@/features/auth/session'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import {
   Dialog,
   DialogContent,
@@ -14,31 +15,22 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 
-/**
- * The notification inbox in the header.
- *
- * With a meter number and phone it is a meter holder's inbox and the socket
- * joins that meter's room. Without them it is the office inbox and the
- * socket joins the room that receives every notification.
- */
 export function NotificationBell({
   meterId,
-  meterNumber,
-  phone,
+  memberToken,
+  triggerClassName,
 }: {
   meterId?: number
-  meterNumber?: string
-  phone?: string
+  memberToken?: string
+  triggerClassName?: string
 }) {
-  const isMember = Boolean(meterNumber && phone)
+  const isMember = memberToken !== undefined
   const [open, setOpen] = useState(false)
 
   const { items, unread, remove, clear, isRemoving, isClearing } =
     useNotifications({
-      token: isMember ? undefined : (getToken() ?? undefined),
+      token: memberToken ?? getToken() ?? undefined,
       meterId,
-      meterNumber,
-      phone,
     })
 
   return (
@@ -47,7 +39,7 @@ export function NotificationBell({
         variant="ghost"
         size="icon"
         aria-label="Notifications"
-        className="relative"
+        className={cn('relative', triggerClassName)}
         onClick={() => setOpen(true)}
       >
         <Bell className="h-4 w-4" />
@@ -60,7 +52,7 @@ export function NotificationBell({
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="p-0 sm:max-w-md">
-          <DialogHeader className="border-b px-4 py-3">
+           <DialogHeader className="px-4 py-3">
             <div className="flex items-center justify-between">
               <DialogTitle>Notifications</DialogTitle>
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -75,15 +67,15 @@ export function NotificationBell({
 
           <NotificationInbox
             items={items}
-            onDelete={remove}
-            onClear={meterId ? () => clear(meterId) : undefined}
+            onDelete={isMember ? undefined : remove}
+            onClear={!isMember && meterId ? () => clear(meterId) : undefined}
             isRemoving={isRemoving}
             isClearing={isClearing}
           />
 
           {/* The office inbox has a full page; a member's inbox is this list. */}
           {!isMember ? (
-            <div className="border-t px-4 py-2">
+             <div className="px-4 py-2">
               <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs">
                 <Link to="/notifications" onClick={() => setOpen(false)}>
                   View all notifications

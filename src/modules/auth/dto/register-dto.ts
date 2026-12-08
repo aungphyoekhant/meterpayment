@@ -49,4 +49,9 @@ export class RegisterDto {
   @IsNotEmpty()
   @MinLength(6, { message: 'Password must be at least 6 characters long' })
   password!: string;
+
+  @ApiProperty({ description: 'Owner registration key', format: 'password' })
+  @IsString()
+  @IsNotEmpty()
+  registrationKey!: string;
 }

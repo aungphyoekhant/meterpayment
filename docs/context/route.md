@@ -32,7 +32,7 @@ Legend: **P** = public, **A** = authenticated, **R** = role required.
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
-| POST | `/auth/register` | `AuthController.register` | `TODO:` | `RegisterDto` | `RegisterResponseDto` |
+| POST | `/auth/register` | `AuthController.register` | Registration key | `RegisterDto` | `RegisterResponseDto` |
 | POST | `/auth/login` | `AuthController.login` | P | `LoginDto` | `LoginResponseDto` |
 | POST | `/auth/refresh` | — | P | `TODO:` | `TODO:` |
 
@@ -64,7 +64,8 @@ Legend: **P** = public, **A** = authenticated, **R** = role required.
 |---|---|---|---|---|---|
 | POST | `/bills` | `createBill` | A | `CreateBillDto` | `CreateBillResponseDto` |
 | GET | `/bills/all` | `getAllBills` | R `OWNER` | `PaginationDto` | paginated `BillListItemDto` |
-| GET | `/bills/:id` | `getBill` | R | — | `BillDataDto` |
+| GET | `/bills/member` | `getMemberBills` | R `MEMBER`, scoped to the token’s meter | `PaginationDto` | paginated `BillListItemDto` |
+| GET | `/bills/:id` | `getBill` | R `OWNER` or `MEMBER` for their meter | — | `BillDataDto` |
 
 ### 2.5 Payments — `/payments`
 
@@ -75,7 +76,7 @@ Legend: **P** = public, **A** = authenticated, **R** = role required.
 | POST | `/payments` | `createPayment` | A | `CreatePaymentDto` | `PaymentDataDto` |
 | GET | `/payments` | `getPayments` | A | `PaginationDto` | paginated `PaymentDataDto` |
 | GET | `/payments/:id` | `getPayment` | A | — | `PaymentDataDto` |
-| PATCH | `/payments/:id/approve` | `approvePayment` | R | — | `PaymentDataDto` |
+| PATCH | `/payments/:id/approve` | `approvePayment` | R `OWNER` | — | `PaymentDataDto` |
 
 ### 2.6 Payment Accounts — `/payment-account`
 
@@ -90,8 +91,8 @@ Legend: **P** = public, **A** = authenticated, **R** = role required.
 
 | Method | Path | Handler | Access | Request | Response |
 |---|---|---|---|---|---|
-| GET | `/notifications/events` | `getNotifications` | P | — | SSE stream (`text/event-stream`) |
-| POST | `/notifications/send` | `sendNotification` | A | `NotificationCreateDto` | `NotificationResponseDto` |
+| GET | `/notifications` | `getNotificationList` | R `OWNER` or `MEMBER` for their meter | — | list of `NotificationDataDto` |
+| POST | `/notifications/send` | `sendNotification` | R `OWNER` | `NotificationCreateDto` | `NotificationResponseDto` |
 
 ### 2.8 Meta
 
@@ -100,6 +101,68 @@ Legend: **P** = public, **A** = authenticated, **R** = role required.
 | GET | `/` | `AppController` | A | Health / root. `@SkipThrottle()`, but still auth-protected by the global guard |
 | GET | `/api-doc` | Swagger UI | P | OpenAPI UI |
 | GET | `/reference` | Scalar | P | Scalar API reference |
+
+### 2.9 Devices — `/devices`
+
+Reader registration and health. Devices authenticate scans with Ed25519 assertions, not JWT.
+
+| Method | Path | Handler | Access | Request | Response |
+|---|---|---|---|---|---|
+| POST | `/devices` | `register` | R `OWNER` | `CreateDeviceDto` | `DeviceRegistrationResponseDto` (private key shown once) |
+| GET | `/devices` | `getDevices` | R `OWNER` | `PaginationDto` | paginated `DeviceResponseDto` |
+| POST | `/devices/heartbeat` | `heartbeat` | P (device-signed) | `DeviceHeartbeatDto` | `HeartbeatResponseDto` |
+| GET | `/devices/:id` | `getDevice` | R `OWNER` | — | `DeviceResponseDto` |
+| PATCH | `/devices/:id/status` | `updateStatus` | R `OWNER` | `UpdateDeviceStatusDto` | `DeviceResponseDto` |
+| POST | `/devices/:id/rotate-credential` | `rotateCredential` | R `OWNER` | — | `RotateCredentialResponseDto` (new private key shown once) |
+
+### 2.10 NFC — `/nfc`
+
+Card management, counter identification, and counter payments.
+
+| Method | Path | Handler | Access | Request | Response |
+|---|---|---|---|---|---|
+| POST | `/nfc/cards` | `registerCard` | R `OWNER` | `CreateCardDto` | `CardResponseDto` |
+| GET | `/nfc/cards` | `getCards` | R `OWNER` | `PaginationDto` | paginated `CardResponseDto` |
+| POST | `/nfc/scan` | `scan` | P (device-signed) | `ScanRequestDto` | `ScanResponseDto` |
+| GET | `/nfc/cards/:id` | `getCard` | R `OWNER` | — | `CardResponseDto` |
+| PATCH | `/nfc/cards/:id/status` | `updateCardStatus` | R `OWNER` | `UpdateCardStatusDto` | `CardResponseDto` |
+| GET | `/nfc/customers/:customerId/meters` | `getCustomerMeters` | R `OWNER`, `CASHIER` | — | list of `CustomerMeterSummaryDto` |
+| POST | `/nfc/payments/preview` | `previewPayment` | R `OWNER`, `CASHIER` | `PreviewPaymentDto` | `PrepaidPreviewResponseDto` \| `PostpaidPreviewResponseDto` (discriminated by `billingType`) |
+| POST | `/nfc/payments/confirm` | `confirmPayment` | R `OWNER`, `CASHIER` | `ConfirmCounterPaymentDto` | `CounterPaymentResponseDto` |
+| POST | `/nfc/payments/tap` | `tapToPay` | P (device-signed) | `TapToPayRequestDto` | `NfcPaymentResultDto` |
+| POST | `/nfc/payments/sync` | `syncOfflinePayments` | P (device-signed) | `SyncTapToPayRequestDto` | list of `NfcPaymentResultDto` |
+| GET | `/nfc/wallet/me` | `myWallet` | R `OWNER`, `EMPLOYEE`, `MEMBER`, `CASHIER` | — | card wallet balance |
+| POST | `/nfc/wallet/top-ups` | `submitTopUp` | R all roles | multipart `CreateCardTopUpDto` | `CardTopUpRequest` |
+| GET | `/nfc/wallet/top-ups` | `topUps` | R `OWNER` | `status?` | `CardTopUpRequest[]` |
+| PATCH | `/nfc/wallet/top-ups/:id/approve` | `approveTopUp` | R `OWNER` | — | credited wallet + ledger id |
+| GET | `/nfc/wallet/reconciliation` | `reconcileWallets` | R `OWNER` | `date?` | `WalletReconciliationDto` |
+
+`/nfc/scan` identifies the customer only — it never moves money. `/nfc/payments/confirm` is cashier-confirmed cash: postpaid settles one bill in full, prepaid recharges the meter account; both are idempotent on `idempotencyKey`.
+
+`/nfc/payments/tap` is the card-wallet payment path: the reader signs the tap, the wallet is debited inside one transaction, and one immutable `CardWalletLedger` debit links to the `COURSE` enrollment or `METER_PAYMENT` reference. `referenceId` is the enrollment id for courses, the bill id for postpaid bills, and the meter id for prepaid recharges. A repeated nonce returns the first transaction; duplicate taps within five seconds return the first result with `duplicate: true`.
+
+### 2.11 Meter Accounts — `/meter-accounts`
+
+Prepaid balances and the append-only ledger.
+
+| Method | Path | Handler | Access | Request | Response |
+|---|---|---|---|---|---|
+| POST | `/meter-accounts/:meterId` | `openAccount` | R `OWNER` | — | `MeterAccountResponseDto` |
+| GET | `/meter-accounts/:meterId` | `getAccount` | R `OWNER` | — | `MeterAccountResponseDto` |
+| GET | `/meter-accounts/:meterId/ledger` | `getLedger` | R `OWNER` | `PaginationDto` | paginated `LedgerEntryResponseDto` |
+
+### 2.12 Attendance — `/attendance`
+
+Employee check-in/check-out via attendance readers, plus owner reporting.
+
+| Method | Path | Handler | Access | Request | Response |
+|---|---|---|---|---|---|
+| POST | `/attendance/scan` | `scan` | P (device-signed) | `ScanRequestDto` | `AttendanceScanResponseDto` |
+| GET | `/attendance` | `listSessions` | R `OWNER` | `AttendanceQueryDto` | paginated `AttendanceSessionResponseDto` |
+| GET | `/attendance/report` | `report` | R `OWNER` | `AttendanceReportQueryDto` | `AttendanceReportResponseDto` |
+| GET | `/attendance/:id` | `getSession` | R `OWNER` | — | `AttendanceSessionResponseDto` |
+
+One shift per day, taps alternate check-in/check-out, 60s duplicate-tap cooldown, business date in Asia/Yangon. `/attendance/report` is registered before `/attendance/:id`.
 
 ---
 

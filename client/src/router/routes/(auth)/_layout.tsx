@@ -7,7 +7,7 @@ export const Route = createFileRoute('/(auth)/_layout')({
     if (getToken()) throw redirect({ to: '/dashboard' })
   },
   component: () => (
-    <div className="flex min-h-svh items-center justify-center bg-muted/40 p-4">
+    <div className="relative z-10 flex min-h-svh items-center justify-center bg-transparent p-4">
       <Outlet />
     </div>
   ),

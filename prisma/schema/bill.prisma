@@ -14,6 +14,8 @@ model Bill {
   unitPrice Decimal @db.Decimal(12, 2)
   amount    Decimal @db.Decimal(12, 2)
 
+  billingPeriod String? @db.VarChar(7)
+
   status  BillStatus @default(UNPAID)
   dueDate DateTime
 
@@ -21,6 +23,13 @@ model Bill {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  @@unique([meterId, billingPeriod])
+  @@index([meterId])
+  @@index([status])
+  @@index([dueDate])
+  @@index([deletedAt])
 }
 
 enum BillStatus {

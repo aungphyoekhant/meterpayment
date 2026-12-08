@@ -5,18 +5,27 @@ import { billsService } from '@/services/bills.service'
 /**
  * The bills of one meter, or of every meter when no meter is given.
  *
- * The backend list endpoint is owner-only and cannot be filtered by meter
- * (`search` needs a `searchField` on a string column, and Bill has none), so
- * the meter is filtered out of the list here.
+ * The member endpoint scopes results to the signed-in meter. The office list
+ * can also be filtered locally for a specific meter.
  */
-export function useBills(meterId?: number) {
+export function useBills(meterId?: number, memberPortal = false) {
   const query = useQuery({
-    queryKey: ['bills', 'all', { meterId: meterId ?? 'all' }],
-    queryFn: () => billsService.list({ limit: 100 }),
+    queryKey: ['bills', memberPortal ? 'member' : 'all', { meterId: meterId ?? 'all' }],
+    enabled: !memberPortal || meterId !== undefined,
+    queryFn: async ({ signal }) => {
+      if (!memberPortal) return (await billsService.list({ limit: 100 })).data.data
+
+      const bills = []
+      for (let page = 1; ; page += 1) {
+        const response = await billsService.listForMember(page, signal)
+        bills.push(...response.data.data)
+        if (!response.data.meta.hasNextPage) return bills
+      }
+    },
     staleTime: 30_000,
   })
 
-  const bills = (query.data?.data.data ?? []).filter(
+  const bills = (query.data ?? []).filter(
     (bill) => meterId === undefined || bill.meterId === meterId,
   )
 

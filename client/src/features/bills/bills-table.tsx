@@ -15,11 +15,13 @@ interface BillsTableProps {
   empty?: ReactNode
   /** Adds a Pay action per unpaid bill. */
   onPay?: (bill: BillListItem) => void
+  onWalletPay?: (bill: BillListItem) => void
   /** Shows the meter of each bill. */
   showMeter?: boolean
   searchPlaceholder?: string
   /** Controls rendered next to the search box. */
   toolbar?: ReactNode
+  renderCard?: (bill: BillListItem) => ReactNode
 }
 
 /** The bills table, shared by the office list, the member list and a meter. */
@@ -30,9 +32,11 @@ export function BillsTable({
   onRetry,
   empty,
   onPay,
+  onWalletPay,
   showMeter = false,
   searchPlaceholder = 'Search by bill, member or meter…',
   toolbar,
+  renderCard,
 }: BillsTableProps) {
   const columns: DataTableColumn<BillListItem>[] = [
     {
@@ -113,12 +117,17 @@ export function BillsTable({
             header: 'Actions',
             align: 'right',
             cell: (bill: BillListItem) =>
-              bill.status === 'PAID' ? (
-                <span className="text-sm text-muted-foreground">Paid</span>
+              bill.status === 'PAID' || bill.status === 'CANCELLED' ? (
+                <span className="text-sm text-muted-foreground">
+                  {bill.status === 'PAID' ? 'Paid' : 'Cancelled'}
+                </span>
               ) : (
-                <Button size="sm" onClick={() => onPay(bill)}>
-                  Pay
-                </Button>
+                <div className="flex flex-wrap justify-end gap-2">
+                  {onWalletPay ? <Button size="sm" onClick={() => onWalletPay(bill)}>Pay with NFC wallet</Button> : null}
+                  <Button size="sm" variant={onWalletPay ? 'outline' : 'default'} onClick={() => onPay(bill)}>
+                    {onWalletPay ? 'Submit receipt' : 'Pay'}
+                  </Button>
+                </div>
               ),
           },
         ] as DataTableColumn<BillListItem>[])
@@ -135,6 +144,7 @@ export function BillsTable({
       onRetry={onRetry}
       searchPlaceholder={searchPlaceholder}
       toolbar={toolbar}
+      renderCard={renderCard}
       empty={
         empty ?? (
           <EmptyState

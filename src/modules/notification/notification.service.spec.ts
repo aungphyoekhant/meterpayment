@@ -5,14 +5,12 @@ import { NotificationService } from './notification.service';
 
 describe('NotificationService', () => {
   let service: NotificationService;
-  let deleteMany: jest.Mock;
+  let updateMany: jest.Mock;
   let findMany: jest.Mock;
-  let findFirst: jest.Mock;
 
   beforeEach(async () => {
-    deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+    updateMany = jest.fn().mockResolvedValue({ count: 1 });
     findMany = jest.fn().mockResolvedValue([]);
-    findFirst = jest.fn().mockResolvedValue(null);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -20,8 +18,7 @@ describe('NotificationService', () => {
         {
           provide: PrismaService,
           useValue: {
-            notification: { deleteMany, findMany, findFirst },
-            meter: { findFirst },
+            notification: { updateMany, findMany },
           },
         },
       ],
@@ -31,15 +28,18 @@ describe('NotificationService', () => {
   });
 
   describe('deleteNotification', () => {
-    it('deletes the notification and reports it', async () => {
+    it('soft-deletes the notification and reports it', async () => {
       const result = await service.deleteNotification(7);
 
-      expect(deleteMany).toHaveBeenCalledWith({ where: { id: 7 } });
+      expect(updateMany).toHaveBeenCalledWith({
+        where: { id: 7, deletedAt: null },
+        data: { deletedAt: expect.any(Date) },
+      });
       expect(result).toEqual({ id: 7, deleted: true });
     });
 
     it('throws when the notification does not exist', async () => {
-      deleteMany.mockResolvedValue({ count: 0 });
+      updateMany.mockResolvedValue({ count: 0 });
 
       await expect(service.deleteNotification(7)).rejects.toBeInstanceOf(
         NotFoundException,
@@ -48,37 +48,34 @@ describe('NotificationService', () => {
   });
 
   describe('deleteNotifications', () => {
-    it('deletes every notification of the meter', async () => {
-      deleteMany.mockResolvedValue({ count: 3 });
+    it('soft-deletes every notification of the meter', async () => {
+      updateMany.mockResolvedValue({ count: 3 });
 
       const result = await service.deleteNotifications(42);
 
-      expect(deleteMany).toHaveBeenCalledWith({ where: { meterId: 42 } });
+      expect(updateMany).toHaveBeenCalledWith({
+        where: { meterId: 42, deletedAt: null },
+        data: { deletedAt: expect.any(Date) },
+      });
       expect(result).toEqual({ deletedCount: 3 });
     });
   });
 
   describe('listNotifications', () => {
-    it('filters by meter', async () => {
+    it('filters by meter and excludes soft-deleted', async () => {
       await service.listNotifications(42);
 
       expect(findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { meterId: 42 } }),
+        expect.objectContaining({ where: { meterId: 42, deletedAt: null } }),
       );
     });
 
-    it('lists everything when no meter is given', async () => {
+    it('lists everything non-deleted when no meter is given', async () => {
       await service.listNotifications();
 
       expect(findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: undefined }),
+        expect.objectContaining({ where: { deletedAt: null } }),
       );
-    });
-  });
-
-  describe('resolveMeter', () => {
-    it('returns null when the number and phone do not match', async () => {
-      await expect(service.resolveMeter('MT-1', 'wrong')).resolves.toBeNull();
     });
   });
 });

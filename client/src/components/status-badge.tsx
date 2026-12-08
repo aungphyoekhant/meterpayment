@@ -13,12 +13,18 @@ const TONE_VARIANT: Record<Tone, 'default' | 'secondary' | 'outline' | 'destruct
 /** Statuses the backend can return, mapped to a badge tone. */
 const STATUS_TONE: Record<string, Tone> = {
   ACTIVE: 'success',
+  CLOSED: 'success',
   APPROVED: 'success',
   PAID: 'success',
+  OPEN: 'warning',
   PENDING: 'warning',
   PARTIAL: 'warning',
   UNPAID: 'warning',
   OVERDUE: 'danger',
+  BLOCKED: 'danger',
+  LOST: 'danger',
+  EXPIRED: 'danger',
+  FAILED: 'danger',
   REJECTED: 'danger',
   CANCELLED: 'neutral',
   INACTIVE: 'neutral',

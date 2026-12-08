@@ -1,4 +1,4 @@
-import { ApiExtraModels } from '@nestjs/swagger';
+import { ApiExtraModels, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CreateMeterDataDto } from './create-meter-response.dto';
 
 /**
@@ -6,4 +6,10 @@ import { CreateMeterDataDto } from './create-meter-response.dto';
  * response carries the full meter shape.
  */
 @ApiExtraModels(CreateMeterDataDto)
-export class MemberLoginResponseDto extends CreateMeterDataDto {}
+export class MemberLoginResponseDto extends CreateMeterDataDto {
+  @ApiProperty({ description: 'Access token scoped to this meter' })
+  accessToken!: string;
+
+  @ApiPropertyOptional()
+  canPayWithNfcWallet?: boolean;
+}

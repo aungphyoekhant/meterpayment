@@ -35,7 +35,7 @@ export function LoginForm() {
     onSuccess: (response) => {
       const { access_token, user } = response.data.data
       saveSession(access_token, user)
-      navigate({ to: '/dashboard' })
+      navigate({ to: user.role === 'EMPLOYEE' ? '/employee/attendance' : '/dashboard' })
     },
     onError: (error) => setServerError(errorMessage(error)),
   })

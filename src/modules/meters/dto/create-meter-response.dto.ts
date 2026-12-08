@@ -81,4 +81,14 @@ export class CreateMeterDataDto {
     example: '2026-09-08T06:33:32.152Z',
   })
   updatedAt!: Date;
+
+  @ApiProperty({
+    description: 'ISO-8601 timestamp of soft deletion, if deleted',
+    type: 'string',
+    format: 'date-time',
+    required: false,
+    nullable: true,
+    example: null,
+  })
+  deletedAt!: Date | null;
 }

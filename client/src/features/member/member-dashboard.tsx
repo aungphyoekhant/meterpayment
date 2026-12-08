@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Droplets, Wallet } from 'lucide-react'
+import { ArrowUpRight, CreditCard, Droplets, Radio, Wallet } from 'lucide-react'
 
 import { metersService } from '@/services/meters.service'
 import { getMemberMeter } from './session'
@@ -11,6 +11,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StatusBadge } from '@/components/status-badge'
 import { PageHeader } from '@/components/page-header'
+import { errorMessage } from '@/services/api-error'
+import { MeterWallet } from './meter-wallet'
+import { MemberCardLoginForm } from './member-card-login-form'
+import { NfcCardFace } from '@/features/nfc/nfc-card-face'
 
 function SummaryCard({
   title,
@@ -26,7 +30,7 @@ function SummaryCard({
   isLoading: boolean
 }) {
   return (
-    <Card>
+    <Card className="rounded-2xl">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
@@ -51,23 +55,20 @@ export function MemberDashboard() {
   const session = getMemberMeter()
 
   const meter = useQuery({
-    queryKey: ['meters', 'detail', session?.id],
+    queryKey: ['meters', 'member-detail', session?.id],
     queryFn: () => metersService.get(session!.id),
     enabled: session?.id != null,
     staleTime: 60_000,
   })
 
-  const { bills, isLoading: billsLoading } = useBills(getMemberMeter()?.id)
+  const billQuery = useBills(session?.id, true)
+  const { bills, isLoading: billsLoading } = billQuery
 
   // Fall back to the record the login returned if the refresh fails.
   const details = meter.data?.data ?? session
 
-  const outstanding = bills
-    .filter((bill) => bill.status !== 'PAID')
-    .reduce((sum, bill) => sum + Number(bill.amount), 0)
-  const paid = bills
-    .filter((bill) => bill.status === 'PAID')
-    .reduce((sum, bill) => sum + Number(bill.amount), 0)
+  const openBills = bills.filter((bill) => bill.status !== 'PAID' && bill.status !== 'CANCELLED')
+  const settledCount = bills.filter((bill) => bill.status === 'PAID').length
   const lastBill = bills[0]
 
   return (
@@ -81,32 +82,60 @@ export function MemberDashboard() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {session?.canPayWithNfcWallet ? (
+        <MeterWallet meterId={session.id} meterNumber={details?.meterNumber} />
+      ) : (
+        <section aria-label="NFC card and wallet" className="grid items-start gap-4 md:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+          <NfcCardFace meterNumber={details?.meterNumber} status="Not connected" />
+          <MemberCardLoginForm connecting />
+        </section>
+      )}
+
+      <section aria-labelledby="member-bill-summary" className="dashboard-hero rounded-3xl p-5 text-white sm:p-8">
+        <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <Wallet aria-hidden="true" className="mb-4 size-6 text-emerald-200" />
+            <h2 id="member-bill-summary" className="text-sm font-medium text-emerald-100">Bills to pay</h2>
+            {billsLoading ? (
+              <p role="status" className="mt-2 text-sm">Loading bills…</p>
+            ) : billQuery.isError ? (
+              <div role="status" className="mt-2">
+                <p className="text-sm">{errorMessage(billQuery.error)}</p>
+                <Button variant="ghost" className="mt-2 h-11 hover:bg-white/15 hover:text-white" disabled={billQuery.isFetching} onClick={() => void billQuery.refetch()}>
+                  Try again
+                </Button>
+              </div>
+            ) : (
+              <>
+                <p className="mt-1 text-5xl font-semibold tracking-tight tabular-nums">{openBills.length.toLocaleString()}</p>
+                <p className="mt-2 text-sm text-emerald-100">{openBills.length === 0 ? 'You’re all caught up.' : 'View your bills to check amounts and submit a receipt.'}</p>
+              </>
+            )}
+          </div>
+          <Button asChild className="h-11 w-full bg-white px-5 text-emerald-950 hover:bg-emerald-100 sm:w-auto">
+            <Link to="/member/bills">View my bills <ArrowUpRight className="size-4" /></Link>
+          </Button>
+        </div>
+      </section>
+
+      <div className="grid gap-3 sm:grid-cols-2">
         <SummaryCard
-          title="Outstanding"
-          value={outstanding.toLocaleString()}
-          hint="Amount still to pay"
+          title="Bills paid"
+          value={billQuery.isError ? '—' : settledCount.toLocaleString()}
           icon={<Wallet className="h-4 w-4" />}
           isLoading={billsLoading}
         />
         <SummaryCard
-          title="Paid to date"
-          value={paid.toLocaleString()}
-          hint="Settled bills"
-          icon={<Wallet className="h-4 w-4" />}
-          isLoading={billsLoading}
-        />
-        <SummaryCard
-          title="Latest reading"
-          value={lastBill ? lastBill.currentReading : '—'}
-          hint={lastBill ? `Usage ${lastBill.usage}` : undefined}
+          title="Latest billed reading"
+          value={!billQuery.isError && lastBill ? lastBill.currentReading : '—'}
+          hint={!billQuery.isError && lastBill ? `Usage ${lastBill.usage}` : undefined}
           icon={<Droplets className="h-4 w-4" />}
           isLoading={billsLoading}
         />
       </div>
 
       {details ? (
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader>
             <CardTitle>Meter details</CardTitle>
           </CardHeader>
@@ -123,24 +152,24 @@ export function MemberDashboard() {
         </Card>
       ) : null}
 
-      <Card>
+      <Card className="rounded-2xl border-primary/20 bg-gradient-to-br from-primary/[0.08] via-card to-card">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Where to pay</CardTitle>
+          <div><CardTitle>Where to pay</CardTitle><p className="mt-1 text-sm text-muted-foreground">Use a supported payment account, then attach your receipt to the bill.</p></div><CreditCard className="size-5 text-primary" />
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Send your payment using one of these accounts, then submit the
-            receipt on the bills page.
-          </p>
           <PaymentAccounts />
         </CardContent>
       </Card>
 
-      <div className="flex justify-end">
-        <Button asChild>
-          <Link to="/member/bills">Go to my bills</Link>
-        </Button>
-      </div>
+      <Card className="rounded-2xl">
+        <CardContent className="flex items-start gap-3">
+          <Radio aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
+          <div>
+            <h2 className="font-medium">Pay at a service counter</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Use your NFC card at an authorized counter. Check My bills after your payment is processed.</p>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }

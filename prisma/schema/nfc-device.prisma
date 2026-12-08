@@ -1,0 +1,35 @@
+model NfcDevice {
+  id         Int             @id @default(autoincrement())
+  deviceCode String          @unique
+  name       String
+  deviceType NfcDeviceType
+  location   String?
+  status     NfcDeviceStatus @default(ACTIVE)
+  publicKey  String
+
+  lastSeenAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  scanLogs           NfcScanLog[]
+  attendanceSessions AttendanceSession[]
+  courseAttendance CourseAttendance[]
+  paymentTransactions NfcPaymentTransaction[]
+
+  @@index([status])
+  @@index([deviceType])
+  @@index([deletedAt])
+}
+
+enum NfcDeviceType {
+  PAYMENT_COUNTER
+  ATTENDANCE
+}
+
+enum NfcDeviceStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}

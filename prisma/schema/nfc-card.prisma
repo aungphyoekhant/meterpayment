@@ -1,0 +1,152 @@
+model NfcCard {
+  id             Int           @id @default(autoincrement())
+  publicId       String        @unique @default(uuid())
+  cardIdentifier String        @unique
+  cardType       NfcCardType
+  status         NfcCardStatus @default(ACTIVE)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  meterId Int?
+  meter   Meter? @relation(fields: [meterId], references: [id], onDelete: Restrict)
+
+  issuedAt   DateTime  @default(now())
+  blockedAt  DateTime?
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  scanLogs NfcScanLog[]
+  wallet CardWallet?
+  topUpRequests CardTopUpRequest[]
+  paymentTransactions NfcPaymentTransaction[]
+
+  @@index([userId])
+  @@index([meterId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model CardWallet {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  cardId    Int      @unique
+  balance   Decimal  @default(0) @db.Decimal(12, 2)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  card      NfcCard  @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  ledger    CardWalletLedger[]
+  paymentTransactions NfcPaymentTransaction[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model CardTopUpRequest {
+  id              Int              @id @default(autoincrement())
+  userId          Int
+  cardId          Int
+  amount          Decimal          @db.Decimal(12, 2)
+  paymentMethod   PaymentMethod
+  receiptImage    String
+  receiptNumber   String
+  status          CardTopUpStatus  @default(PENDING)
+  reviewedAt      DateTime?
+  rejectionReason String?
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  card            NfcCard          @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  ledgerEntry     CardWalletLedger?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@unique([receiptNumber])
+  @@index([userId, status])
+  @@index([cardId, status])
+  @@index([status, createdAt])
+}
+
+model CardWalletLedger {
+  id             Int             @id @default(autoincrement())
+  walletId       Int
+  topUpRequestId Int?            @unique
+  transactionId  Int?            @unique
+  entryType      CardLedgerEntryType
+  serviceType    NfcPaymentServiceType?
+  referenceId    String?
+  amount         Decimal         @db.Decimal(12, 2)
+  balanceAfter   Decimal         @db.Decimal(12, 2)
+  note           String?
+  wallet         CardWallet      @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  topUpRequest   CardTopUpRequest? @relation(fields: [topUpRequestId], references: [id], onDelete: Restrict)
+  transaction    NfcPaymentTransaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  createdAt      DateTime        @default(now())
+
+  @@index([walletId, createdAt])
+  @@index([serviceType, referenceId])
+}
+
+model NfcPaymentTransaction {
+  id           Int                       @id @default(autoincrement())
+  requestId    String                    @unique
+  status       NfcPaymentStatus
+  failureCode  String?
+  serviceType  NfcPaymentServiceType
+  amount       Decimal                   @db.Decimal(12, 2)
+  referenceId  String
+  balanceAfter Decimal?                  @db.Decimal(12, 2)
+
+  cardId    Int
+  card      NfcCard  @relation(fields: [cardId], references: [id], onDelete: Restrict)
+  walletId  Int
+  wallet    CardWallet @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  deviceId  Int?
+  device    NfcDevice? @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  enrollmentId Int?
+  enrollment CourseEnrollment? @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+  paymentId Int? @unique
+  payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  ledger    CardWalletLedger?
+  createdAt DateTime @default(now())
+
+  @@index([cardId, createdAt])
+  @@index([status, createdAt])
+  @@index([serviceType, createdAt])
+  @@index([referenceId])
+}
+
+enum CardTopUpStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum CardLedgerEntryType {
+  CREDIT
+  DEBIT
+}
+
+enum NfcPaymentServiceType {
+  COURSE
+  METER_PAYMENT
+}
+
+enum NfcPaymentStatus {
+  SUCCESS
+  FAILED
+}
+
+enum NfcCardType {
+  CUSTOMER
+  EMPLOYEE
+}
+
+enum NfcCardStatus {
+  ACTIVE
+  BLOCKED
+  LOST
+  EXPIRED
+}

@@ -1,0 +1,152 @@
+model Course {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String
+  fee         Decimal      @db.Decimal(12, 2)
+  startDate   DateTime
+  endDate     DateTime
+  status      CourseStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  deletedAt   DateTime?
+
+  enrollments CourseEnrollment[]
+  schedules CourseSchedule[]
+  qrCodes CourseQrCode[]
+  attendance CourseAttendance[]
+
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model CourseSchedule {
+  id          Int      @id @default(autoincrement())
+  courseId    Int
+  dayOfWeek   Int
+  startMinute Int
+  endMinute   Int
+  timezone    String   @default("Asia/Yangon")
+  graceMinutes Int     @default(15)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  course     Course             @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  qrCodes    CourseQrCode[]
+  attendance CourseAttendance[]
+
+  @@index([courseId, dayOfWeek])
+  @@index([deletedAt])
+}
+
+model CourseEnrollment {
+  id            Int                    @id @default(autoincrement())
+  courseId      Int
+  userId        Int
+  status        CourseEnrollmentStatus @default(PENDING_PAYMENT)
+  paymentRef    String?
+  enrolledAt    DateTime?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  deletedAt     DateTime?
+  payments CoursePayment[]
+  nfcTransactions NfcPaymentTransaction[]
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([courseId, userId])
+  @@index([userId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model CoursePayment {
+  id               Int           @id @default(autoincrement())
+  enrollmentId     Int
+  amount           Decimal       @db.Decimal(12, 2)
+  paymentMethod    PaymentMethod
+  receiptNumber    String        @unique
+  transactionImage String?
+  status           PaymentStatus @default(PENDING)
+  paidAt           DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  enrollment       CourseEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Restrict)
+
+  @@index([enrollmentId])
+  @@index([status])
+}
+
+model CourseQrCode {
+  id        Int        @id @default(autoincrement())
+  publicId  String     @unique @default(uuid())
+  courseId  Int
+  scheduleId Int?
+  course    Course     @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  schedule  CourseSchedule? @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  status    CourseQrStatus @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  expiresAt DateTime?
+  deletedAt DateTime?
+  attendance CourseAttendance[]
+
+  @@index([courseId, status])
+  @@index([scheduleId, status])
+  @@index([deletedAt])
+}
+
+model CourseAttendance {
+  id         Int          @id @default(autoincrement())
+  courseId   Int
+  scheduleId Int?
+  attendanceDate DateTime? @db.Date
+  status     CourseAttendanceStatus @default(PRESENT)
+  method     CourseAttendanceMethod @default(QR)
+  deviceId   Int?
+  userId     Int
+  qrCodeId   Int
+  attendedAt DateTime     @default(now())
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  course     Course       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  schedule   CourseSchedule? @relation(fields: [scheduleId], references: [id], onDelete: Restrict)
+  user       User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  qrCode     CourseQrCode @relation(fields: [qrCodeId], references: [id], onDelete: Restrict)
+  device     NfcDevice? @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+
+  @@unique([scheduleId, userId, attendanceDate])
+  @@index([courseId, attendedAt])
+  @@index([userId])
+  @@index([deviceId])
+}
+
+enum CourseStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CourseEnrollmentStatus {
+  PENDING_PAYMENT
+  ACTIVE
+  REJECTED
+}
+
+enum CourseQrStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CourseAttendanceStatus {
+  PRESENT
+  LATE
+  EXCUSED
+  ABSENT
+}
+
+enum CourseAttendanceMethod {
+  QR
+  NFC
+}

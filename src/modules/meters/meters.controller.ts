@@ -15,6 +15,9 @@ import {
   ParseFilePipe,
   MaxFileSizeValidator,
   HttpStatus,
+  HttpCode,
+  Ip,
+  NotFoundException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Response } from 'express';
@@ -22,6 +25,7 @@ import { MetersService } from './meters.service';
 import { CreateMeterDto } from './dto/create-meter.dto';
 import { UpdateMeterDto } from './dto/update-meter.dto';
 import { MemberLoginDto } from './dto/member-login.dto';
+import { CardMemberLoginDto } from './dto/card-member-login.dto';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
 import { Role } from 'generated/prisma/enums';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -117,6 +121,7 @@ export class MetersController {
   }
 
   @Get(':id')
+  @Roles(Role.OWNER, Role.MEMBER)
   @ResponseMessage('Meter retrieved successfully')
   @ApiSingleResponse(
     'Meter retrieved successfully',
@@ -124,8 +129,17 @@ export class MetersController {
     '/api/v1/meters',
     HttpStatus.OK,
   )
-  async getMeter(@Param('id', ParseIntPipe) id: number) {
-    return this.metersService.getMeter(id);
+  async getMeter(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('role') role: Role,
+    @CurrentUser('meterId') meterId?: number,
+  ) {
+    if (role === Role.MEMBER && meterId !== id) {
+      throw new NotFoundException('Meter not found');
+    }
+    return role === Role.MEMBER
+      ? this.metersService.getMemberMeter(id)
+      : this.metersService.getMeter(id);
   }
 
   @Put(':id')
@@ -164,7 +178,29 @@ export class MetersController {
     '/api/v1/meters/login',
     HttpStatus.OK,
   )
-  async memberLogin(@Body() dto: MemberLoginDto) {
-    return this.metersService.memberLogin(dto);
+  async memberLogin(@Body() dto: MemberLoginDto, @Ip() ip: string) {
+    return this.metersService.memberLogin(dto, ip);
+  }
+
+  @Post('card-login')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Meter login successful')
+  @ApiSingleResponse('Meter login successful', MemberLoginResponseDto, '/meters/card-login')
+  async memberCardLogin(@Body() dto: CardMemberLoginDto, @Ip() ip: string) {
+    return this.metersService.memberCardLogin(dto, ip);
+  }
+
+  @Post('connect-card')
+  @Roles(Role.MEMBER)
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('NFC wallet connected')
+  async connectCard(
+    @Body() dto: CardMemberLoginDto,
+    @Ip() ip: string,
+    @CurrentUser('meterId') meterId: number | undefined,
+  ) {
+    if (meterId === undefined) throw new NotFoundException('Meter not found');
+    return this.metersService.memberCardLogin(dto, ip, meterId);
   }
 }

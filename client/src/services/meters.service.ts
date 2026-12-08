@@ -1,4 +1,5 @@
 import { api } from './api'
+import type { MemberSession } from '@/features/member/session'
 import type {
   ApiEnvelope,
   Meter,
@@ -12,9 +13,10 @@ export interface CreateMeterInput {
   memberName: string
   phone: string
   address?: string
+  billingType?: 'PREPAID' | 'POSTPAID'
 }
 
-export type UpdateMeterInput = Partial<CreateMeterInput>
+export type UpdateMeterInput = Partial<Omit<CreateMeterInput, 'billingType'>>
 
 export const metersService = {
   list: (params?: PaginationParams) =>
@@ -31,7 +33,13 @@ export const metersService = {
   remove: (id: number) => api.delete(`/meters/${id}`),
 
   memberLogin: (input: { meterNumber: string; phone: string }) =>
-    api.post<ApiEnvelope<Meter>>('/meters/login', input),
+    api.post<ApiEnvelope<Meter & { accessToken: string }>>('/meters/login', input),
+
+  memberCardLogin: (input: { cardIdentifier: string; email: string; password: string }) =>
+    api.post<ApiEnvelope<MemberSession>>('/meters/card-login', input),
+
+  connectMemberCard: (input: { cardIdentifier: string; email: string; password: string }) =>
+    api.post<ApiEnvelope<MemberSession>>('/meters/connect-card', input),
 
   /** Downloads the meter sheet as an xlsx blob. */
   export: () => api.get<Blob>('/meters/export', { responseType: 'blob' }),

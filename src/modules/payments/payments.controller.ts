@@ -5,15 +5,21 @@ import {
   Param,
   ParseIntPipe,
   Patch,
+  Delete,
   Post,
   Query,
   UploadedFile,
   UseGuards,
   UseInterceptors,
   HttpStatus,
+  ParseFilePipe,
+  FileTypeValidator,
 } from '@nestjs/common';
 import { PaymentsService } from './payments.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
+import { Role } from 'generated/prisma/enums';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentUser } from '../auth/decorators/get-user.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PaginationDto } from 'src/common/dto/pagination.dto';
@@ -51,7 +57,12 @@ export class PaymentsController {
   }
 
   @Post()
-  @UseInterceptors(FileInterceptor('transactionImage'))
+  @Roles(Role.OWNER, Role.MEMBER)
+  @UseInterceptors(
+    FileInterceptor('transactionImage', {
+      limits: { files: 1, fileSize: 5 * 1024 * 1024 },
+    }),
+  )
   @UseGuards(JwtAuthGuard)
   @ResponseMessage('Payment created successfully')
   @ApiSingleResponse(
@@ -62,9 +73,22 @@ export class PaymentsController {
   )
   async createPayment(
     @Body() dto: CreatePaymentDto,
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile(
+      new ParseFilePipe({
+        validators: [
+          new FileTypeValidator({ fileType: /^image\/(jpeg|png|webp|gif)$/ }),
+        ],
+      }),
+    )
+    file: Express.Multer.File,
+    @CurrentUser('role') role: Role,
+    @CurrentUser('meterId') meterId?: number,
   ) {
-    return this.paymentsService.createPayment(dto, file);
+    return this.paymentsService.createPayment(
+      dto,
+      file,
+      role === Role.MEMBER ? (meterId ?? 0) : undefined,
+    );
   }
 
   @Get()
@@ -98,5 +122,22 @@ export class PaymentsController {
   )
   async approvePayment(@Param('id', ParseIntPipe) id: number) {
     return this.paymentsService.approvePayment(id);
+  }
+
+  @Patch(':id/reject')
+  @Roles(Role.OWNER)
+  @UseGuards(JwtAuthGuard)
+  @ResponseMessage('Payment rejected successfully')
+  @ApiSingleResponse('Payment rejected successfully', PaymentDataDto, '/api/v1/payments/:id/reject')
+  async rejectPayment(@Param('id', ParseIntPipe) id: number) {
+    return this.paymentsService.rejectPayment(id);
+  }
+
+  @Delete(':id')
+  @Roles(Role.OWNER)
+  @UseGuards(JwtAuthGuard)
+  @ResponseMessage('Payment deleted successfully')
+  async deletePayment(@Param('id', ParseIntPipe) id: number) {
+    return this.paymentsService.removePayment(id);
   }
 }

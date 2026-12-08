@@ -27,6 +27,8 @@ interface DataTableProps<T> {
   isLoading?: boolean
   /** Rendered when the request failed. */
   error?: unknown
+  /** Render a card list in place of the table. */
+  renderCard?: (row: T) => ReactNode
   onRetry?: () => void
   /** Rendered when there is nothing to show. */
   empty?: ReactNode
@@ -62,6 +64,7 @@ export function DataTable<T>({
   rowKey,
   isLoading,
   error,
+  renderCard,
   onRetry,
   empty,
   searchPlaceholder = 'Search…',
@@ -139,12 +142,31 @@ export function DataTable<T>({
                 }}
                 placeholder={searchPlaceholder}
                 className="pl-8"
-                aria-label="Search table"
+                aria-label={renderCard ? 'Search list' : 'Search table'}
               />
             </div>
           ) : (
             <div />
           )}
+          {renderCard ? (
+            <select
+              className="rounded-md border bg-background px-3 py-2 text-sm"
+              aria-label="Sort cards"
+              value={sortKey ? `${sortKey}:${sortDirection}` : ''}
+              onChange={(event) => {
+                const [key, direction] = event.target.value.split(':')
+                setSortKey(key || null)
+                setSortDirection(direction === 'desc' ? 'desc' : 'asc')
+                setPage(1)
+              }}
+            >
+              <option value="">Default order</option>
+              {columns.filter((column) => isSortable(column) && typeof column.header === 'string').flatMap((column) => [
+                <option key={`${column.key}:asc`} value={`${column.key}:asc`}>{column.header} ↑</option>,
+                <option key={`${column.key}:desc`} value={`${column.key}:desc`}>{column.header} ↓</option>,
+              ])}
+            </select>
+          ) : null}
           {toolbar ? <div className="flex flex-wrap items-center gap-2">{toolbar}</div> : null}
         </div>
       ) : null}
@@ -166,6 +188,8 @@ export function DataTable<T>({
             <Skeleton key={index} className="h-10 w-full" />
           ))}
         </div>
+      ) : sorted.length === 0 && renderCard && debouncedSearch && rows.length > 0 ? (
+        <EmptyState title="No matching results" description="Try a different search." />
       ) : sorted.length === 0 ? (
         empty ?? (
           <EmptyState
@@ -175,7 +199,12 @@ export function DataTable<T>({
         )
       ) : (
         <>
-          <div className="overflow-x-auto rounded-md border">
+          {renderCard ? (
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {visible.map((row) => <li key={rowKey(row)} className="min-w-0">{renderCard(row)}</li>)}
+            </ul>
+          ) : (
+          <div className="overflow-x-auto rounded-xl border bg-card">
             <table className="w-full caption-bottom text-sm">
               <thead className="bg-muted/50">
                 <tr className="border-b">
@@ -237,6 +266,7 @@ export function DataTable<T>({
               </tbody>
             </table>
           </div>
+          )}
 
           <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
@@ -253,7 +283,7 @@ export function DataTable<T>({
                   setPage(1)
                 }}
                 className="rounded-md border bg-background px-1.5 py-1 text-xs"
-                aria-label="Rows per page"
+                aria-label={renderCard ? 'Cards per page' : 'Rows per page'}
               >
                 {[10, 25, 50].map((size) => (
                   <option key={size} value={size}>

@@ -1,7 +1,7 @@
 import type { ApiEnvelope, Paginated } from './api'
 
 // Mirrors generated/prisma/enums.ts — keep in sync with the Prisma schema.
-export type Role = 'OWNER' | 'MEMBER'
+export type Role = 'OWNER' | 'MEMBER' | 'CASHIER' | 'EMPLOYEE'
 export type MeterStatus = 'ACTIVE' | 'INACTIVE'
 export type BillStatus = 'UNPAID' | 'PARTIAL' | 'PAID' | 'OVERDUE' | 'CANCELLED'
 export type PaymentMethod = 'CASH' | 'KPAY' | 'WAVE' | 'CBPAY'
@@ -21,6 +21,21 @@ export interface SessionUser {
   email: string
   role: Role
 }
+
+export interface ManagedUser {
+  id: number
+  name: string
+  email: string
+  phone: string | null
+  role: Role
+  status: 'ACTIVE' | 'INACTIVE'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Course { id: number; title: string; description: string; fee: string; startDate: string; endDate: string; status: 'ACTIVE' | 'INACTIVE'; createdAt: string; updatedAt: string; _count?: { enrollments: number } }
+export interface CourseSchedule { id: number; courseId: number; dayOfWeek: number; startMinute: number; endMinute: number }
+export interface CourseEnrollment { id: number; courseId: number; userId: number; status: 'PENDING_PAYMENT' | 'ACTIVE' | 'REJECTED'; paymentRef: string | null; enrolledAt: string | null; course: Course; user?: { id: number; name: string; email: string; role: Role } }
 
 /** `RegisterDataDto` — the full user record the register call returns. */
 export interface RegisterData extends SessionUser {
@@ -50,6 +65,7 @@ export interface Meter {
   userId?: number | null
   createdAt: string
   updatedAt: string
+  nfcCards?: Array<Pick<NfcCard, 'id' | 'cardIdentifier' | 'status'>>
 }
 
 export type MeterListResponse = ApiEnvelope<Paginated<Meter> & { source?: 'database' | 'redis_cache' }>
@@ -144,6 +160,25 @@ export type PaymentResponse = ApiEnvelope<Payment>
 /** The two total endpoints answer with a bare number in the envelope. */
 export type TotalResponse = ApiEnvelope<number>
 
+// ---------------------------------------------------------------- devices
+
+export type NfcDeviceType = 'PAYMENT_COUNTER' | 'ATTENDANCE'
+export type NfcDeviceStatus = 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE'
+
+export interface NfcDevice {
+  id: number
+  deviceCode: string
+  name: string
+  deviceType: NfcDeviceType
+  location: string | null
+  status: NfcDeviceStatus
+  lastSeenAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type NfcDeviceListResponse = ApiEnvelope<Paginated<NfcDevice>>
+
 // ---------------------------------------------------------------- payment account
 
 export interface PaymentAccount {
@@ -171,6 +206,137 @@ export interface Notification {
 }
 
 export type NotificationResponse = ApiEnvelope<ApiEnvelope<Notification>>
+
+// ---------------------------------------------------------------- NFC
+
+export type NfcCardType = 'CUSTOMER' | 'EMPLOYEE'
+export type NfcCardStatus = 'ACTIVE' | 'BLOCKED' | 'LOST' | 'EXPIRED'
+export type BillingType = 'PREPAID' | 'POSTPAID'
+
+export interface NfcCard {
+  id: number
+  meterId: number | null
+  publicId: string
+  cardIdentifier: string
+  cardType: NfcCardType
+  status: NfcCardStatus
+  userId: number
+  userName: string
+  issuedAt: string
+  blockedAt: string | null
+  expiresAt: string | null
+  lastUsedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CardWallet { id: number; balance: string; cardIdentifier: string; publicId: string; cardType?: NfcCardType }
+export interface CardTopUpRequest { id: number; amount: string; paymentMethod: PaymentMethod; receiptImage: string; receiptImageUrl?: string; receiptNumber: string; status: 'PENDING' | 'APPROVED' | 'REJECTED'; rejectionReason?: string | null; createdAt: string; user?: { id: number; name: string; email: string }; card?: { cardIdentifier: string } }
+export interface WalletReconciliation {
+  date: string
+  totalTopUps: string
+  totalDeductions: string
+  netFlow: string
+  failedDeductionCount: number
+  failedDeductionAmount: string
+  pendingTopUpCount: number
+  ledgerDiscrepancyTotal: string
+  ledgerDiscrepancies: Array<{
+    walletId: number
+    storedBalance: string
+    ledgerBalance: string
+    difference: string
+  }>
+}
+
+export type NfcCardListResponse = ApiEnvelope<Paginated<NfcCard>>
+export type NfcCardResponse = ApiEnvelope<NfcCard>
+
+export interface CustomerMeterSummary {
+  id: number
+  meterNumber: string
+  billingType: BillingType
+  availableBalance?: string
+  outstandingAmount?: string
+}
+
+export interface NfcPaymentPreviewPrepaid {
+  billingType: 'PREPAID'
+  meterId: number
+  meterNumber: string
+  currentBalance: string
+  rechargeAmount: string | null
+  projectedBalance: string | null
+}
+
+export interface NfcPaymentPreviewPostpaid {
+  billingType: 'POSTPAID'
+  meterId: number
+  meterNumber: string
+  bills: Array<{
+    id: number
+    amount: string
+    dueDate: string
+    status: BillStatus
+  }>
+}
+
+export type NfcPaymentPreviewResponse = ApiEnvelope<
+  NfcPaymentPreviewPrepaid | NfcPaymentPreviewPostpaid
+>
+
+export interface CounterPayment {
+  id: number
+  receiptNumber: string
+  amount: string
+  paymentMethod: 'CASH'
+  status: PaymentStatus
+  paidAt: string | null
+  billId: number | null
+  meterAccountId: number | null
+  balance: string | null
+}
+
+// ---------------------------------------------------------------- attendance
+
+export type AttendanceStatus = 'OPEN' | 'CLOSED'
+
+export interface AttendanceSession {
+  id: number
+  userId: number
+  employeeName: string
+  deviceId: number
+  deviceCode: string
+  workDate: string
+  checkInAt: string
+  checkOutAt: string | null
+  status: AttendanceStatus
+}
+
+export type AttendanceListResponse = ApiEnvelope<Paginated<AttendanceSession>>
+
+export interface AttendanceScanResponse {
+  action: 'CHECK_IN' | 'CHECK_OUT'
+  sessionId: number
+  employee: { id: number; displayName: string }
+  workDate: string
+  checkInAt: string
+  checkOutAt: string | null
+}
+
+export interface AttendanceReport {
+  from: string
+  to: string
+  totalSessions: number
+  employees: Array<{
+    userId: number
+    employeeName: string
+    totalSessions: number
+    closedSessions: number
+    openSessions: number
+    totalMinutes: number
+  }>
+}
 
 // ---------------------------------------------------------------- shared
 

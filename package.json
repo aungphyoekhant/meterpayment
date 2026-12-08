@@ -17,13 +17,16 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:e2e": "node -r ts-node/register -r tsconfig-paths/register --test test/app.e2e-spec.ts",
     "generate": "prisma generate",
+    "seed:attendance-example": "node -r ts-node/register -r tsconfig-paths/register scripts/seed-attendance-example.ts",
+    "seed:demo": "node -r ts-node/register -r tsconfig-paths/register scripts/seed-demo.ts",
     "migrate": "prisma migrate dev",
     "reset": "prisma migrate reset",
     "db": "prisma studio"
   },
   "dependencies": {
+    "@aungphyokhant/cloudops-nest-sdk": "^0.1.0",
     "@aws-sdk/client-s3": "^3.1125.0",
     "@aws-sdk/s3-request-presigner": "^3.1125.0",
     "@nest-lab/throttler-storage-redis": "^1.2.0",
